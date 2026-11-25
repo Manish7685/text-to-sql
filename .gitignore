@@ -1,0 +1,46 @@
+# Environments
+.venv/
+
+# Secrets (commit .env.example only)
+.env
+.env.*
+!.env.example
+
+# Python build and caches
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Downloaded datasets, model weights and checkpoints (never committed; Spider DBs are fetched by script)
+data/raw/
+data/cache/
+checkpoints/
+models/
+*.gguf
+*.safetensors
+mlruns/
+
+# Run outputs: committed explicitly when they are evidence (e.g. results/spike/*.json)
+results/*
+!results/.gitkeep
+!results/spike/
+results/spike/*
+!results/spike/*.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Frontend
+node_modules/
+*.tsbuildinfo
