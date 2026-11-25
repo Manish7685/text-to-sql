@@ -3,6 +3,10 @@
 Rule: choose GRPO iff a trial with group size G=4 completed without running out of memory AND
 the projected time for 300 GRPO steps is at most 6 T4 sessions of 3 hours. Otherwise DPO.
 
+DPO needs *evidence*: a G=4 out-of-memory error, or a projection over budget. If every G=4
+attempt failed for another reason (broken install, API mismatch, missing GPU), the result is
+INCONCLUSIVE: the environment is fixed and the spike re-run, never silently replaced by DPO.
+
 Projection detail: the stub reward does not push completions to full length, so measured step
 time can be optimistic. The projection therefore scales the measured time by
 ``max_completion_tokens / mean_completion_tokens`` (capped at a factor of 4) whenever completions
@@ -46,7 +50,7 @@ class TrialResult(BaseModel):
 
 
 class Decision(BaseModel):
-    method: Literal["GRPO", "DPO"]
+    method: Literal["GRPO", "DPO", "INCONCLUSIVE"]
     reason: str
     group_size: int
     backend: Backend | None
@@ -77,8 +81,11 @@ def decide(trials: list[TrialResult], cfg: SpikeConfig) -> Decision:
     if not fits:
         tried = [t for t in trials if t.kind == "grpo" and t.group_size == g]
         why = "; ".join(f"{t.backend}: {'OOM' if t.oom else t.error}" for t in tried) or "no trial"
+        method: Literal["DPO", "INCONCLUSIVE"] = (
+            "DPO" if any(t.oom for t in tried) else "INCONCLUSIVE"
+        )
         return Decision(
-            method="DPO",
+            method=method,
             reason=f"G={g} did not complete ({why})",
             backend=None,
             measured_sec_per_step=None,

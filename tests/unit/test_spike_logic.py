@@ -86,4 +86,13 @@ def test_short_completions_make_projection_conservative() -> None:
 
 def test_only_g4_counts_for_the_decision() -> None:
     d = decide([_grpo(6, 10.0), _grpo(8, 10.0)], CFG)
-    assert d.method == "DPO" and "no trial" in d.reason
+    assert d.method == "INCONCLUSIVE" and "no trial" in d.reason
+
+
+def test_environment_failures_are_inconclusive_not_dpo() -> None:
+    broken = _grpo(4, None, ok=False).model_copy(update={"oom": False, "error": "ImportError"})
+    d = decide([broken], CFG)
+    assert d.method == "INCONCLUSIVE"
+    # One backend with real OOM evidence is enough for DPO, even if another failed to import.
+    d2 = decide([broken, _grpo(4, None, ok=False)], CFG)
+    assert d2.method == "DPO"

@@ -300,6 +300,18 @@ def _trial_file(spike_dir: Path, kind: str, backend: str, g: int | None) -> Path
     return spike_dir / f"trial_{kind}_{'g' + str(g) if g else 'na'}_{backend}.json"
 
 
+def _settled(path: Path) -> bool:
+    """A trial counts as done only if it succeeded or genuinely ran out of memory.
+
+    Environment failures (import errors, API mismatches) are re-run, so fixing the install and
+    re-running the cell retries them instead of reusing a stale failure.
+    """
+    if not path.exists():
+        return False
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return bool(data.get("ok") or data.get("oom"))
+
+
 def _spawn(argv: list[str]) -> int:
     print("$", " ".join(argv), flush=True)
     return subprocess.run(argv, check=False).returncode
@@ -312,7 +324,7 @@ def cmd_all(cfg: SpikeConfig, config_path: Path, stage: StageDir) -> None:
     for kind, g in plan:
         for backend in cfg.backends:
             out = _trial_file(spike_dir, kind, backend, g)
-            if not out.exists():
+            if not _settled(out):
                 argv = [
                     sys.executable, "-m", "text2sql.spike.runner", "trial",
                     "--config", str(config_path), "--root", str(stage.root),
@@ -320,7 +332,7 @@ def cmd_all(cfg: SpikeConfig, config_path: Path, stage: StageDir) -> None:
                 ] + (["--group-size", str(g)] if g else [])  # fmt: skip
                 _spawn(argv)
             else:
-                print(f"skip (exists): {out.name}", flush=True)
+                print(f"skip (settled): {out.name}", flush=True)
             if out.exists() and json.loads(out.read_text(encoding="utf-8")).get("ok"):
                 break  # this kind/G works on this backend; no need to try slower fallbacks
 
@@ -390,6 +402,9 @@ def cmd_decide(cfg: SpikeConfig, stage: StageDir) -> None:
     spike_dir = stage.ensure()
     decision = decide(load_trials(spike_dir), cfg)
     write_json_atomic(spike_dir / "decision.json", decision.model_dump())
+    print(decision.model_dump_json(indent=2), flush=True)
+    if decision.method == "INCONCLUSIVE":
+        raise SystemExit("INCONCLUSIVE: fix the environment and re-run; spike not marked complete")
     resume = spike_dir / "resume_check.json"
     stage.mark_complete(
         {
@@ -397,7 +412,6 @@ def cmd_decide(cfg: SpikeConfig, stage: StageDir) -> None:
             "resume_ok": json.loads(resume.read_text())["ok"] if resume.exists() else None,
         }
     )
-    print(decision.model_dump_json(indent=2), flush=True)
 
 
 def main(argv: list[str] | None = None) -> None:
