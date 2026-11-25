@@ -1,0 +1,18 @@
+[
+  {"question": "How many books are there?", "sql": "SELECT COUNT(*) FROM books"},
+  {"question": "List the titles of books that cost more than 20.", "sql": "SELECT title FROM books WHERE price > 20"},
+  {"question": "What is the name of the author of 'Old Roads'?", "sql": "SELECT a.name FROM authors AS a JOIN books AS b ON a.author_id = b.author_id WHERE b.title = 'Old Roads'"},
+  {"question": "How many books does each category have? Show the category name and the count.", "sql": "SELECT c.name, COUNT(*) FROM categories AS c JOIN books AS b ON c.category_id = b.category_id GROUP BY c.name"},
+  {"question": "Which city has the most customers?", "sql": "SELECT city FROM customers GROUP BY city ORDER BY COUNT(*) DESC LIMIT 1"},
+  {"question": "What is the average book price?", "sql": "SELECT AVG(price) FROM books"},
+  {"question": "List the names of customers who placed an order in 2023.", "sql": "SELECT DISTINCT c.name FROM customers AS c JOIN orders AS o ON c.customer_id = o.customer_id WHERE o.order_year = 2023"},
+  {"question": "Which book was ordered in the largest total quantity?", "sql": "SELECT b.title FROM books AS b JOIN order_items AS oi ON b.book_id = oi.book_id GROUP BY b.book_id ORDER BY SUM(oi.quantity) DESC LIMIT 1"},
+  {"question": "How many orders were placed at the store in Pune?", "sql": "SELECT COUNT(*) FROM orders AS o JOIN stores AS s ON o.store_id = s.store_id WHERE s.city = 'Pune'"},
+  {"question": "List authors born before 1980, ordered by birth year.", "sql": "SELECT name FROM authors WHERE birth_year < 1980 ORDER BY birth_year"},
+  {"question": "What is the total revenue from all order items?", "sql": "SELECT SUM(oi.quantity * b.price) FROM order_items AS oi JOIN books AS b ON oi.book_id = b.book_id"},
+  {"question": "Which authors have written more than one book?", "sql": "SELECT a.name FROM authors AS a JOIN books AS b ON a.author_id = b.author_id GROUP BY a.author_id HAVING COUNT(*) > 1"},
+  {"question": "List the titles of books that have never been ordered.", "sql": "SELECT title FROM books WHERE book_id NOT IN (SELECT book_id FROM order_items)"},
+  {"question": "What is the most expensive science book?", "sql": "SELECT b.title FROM books AS b JOIN categories AS c ON b.category_id = c.category_id WHERE c.name = 'Science' ORDER BY b.price DESC LIMIT 1"},
+  {"question": "How many distinct customers bought fiction books?", "sql": "SELECT COUNT(DISTINCT o.customer_id) FROM orders AS o JOIN order_items AS oi ON o.order_id = oi.order_id JOIN books AS b ON oi.book_id = b.book_id JOIN categories AS c ON b.category_id = c.category_id WHERE c.name = 'Fiction'"},
+  {"question": "For each store city, how many orders were placed? Order by the count, highest first.", "sql": "SELECT s.city, COUNT(o.order_id) FROM stores AS s LEFT JOIN orders AS o ON s.store_id = o.store_id GROUP BY s.city ORDER BY COUNT(o.order_id) DESC"}
+]

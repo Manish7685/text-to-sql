@@ -1,0 +1,23 @@
+# SQL-1 GRPO feasibility spike (design §7, owner decision F). Validated by text2sql.config.SpikeConfig.
+# Changing any value changes the config hash, so the spike re-runs into a new Drive folder.
+model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct
+seed: 1234
+load_in_4bit: true
+lora: {r: 16, alpha: 16, dropout: 0.0}
+prompt_tokens_target: 1000
+max_completion_tokens: 192
+sft_steps: 5
+grpo_steps_per_trial: 5
+group_sizes: [4, 6, 8]
+backends: [unsloth_vllm, unsloth, trl]
+prompts_per_step: 2
+learning_rate: 5.0e-6
+vllm_gpu_memory_utilization: 0.5
+resume_group_size: 4
+resume_save_step: 3
+resume_total_steps: 5
+# Go/no-go: GRPO iff G=4 fits and 300 steps project to <= 6 sessions x 3 h.
+decision_group_size: 4
+planned_grpo_steps: 300
+session_hours: 3.0
+max_sessions: 6

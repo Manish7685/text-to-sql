@@ -1,0 +1,6 @@
+# GPU training dependencies for Colab (not part of uv.lock; the laptop has no CUDA).
+# Unsloth pins compatible torch/transformers/trl/peft/bitsandbytes itself. The exact resolved
+# versions are recorded in every spike result JSON and frozen to Drive (pip-freeze.txt) by the
+# notebook; SQL-3 onwards pins to that freeze.
+unsloth==2026.11.11
+unsloth_zoo==2026.11.11
