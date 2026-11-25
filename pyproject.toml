@@ -1,11 +1,12 @@
 [project]
 name = "text2sql"
-version = "0.1.0"
+version = "0.1.1"
 description = "Verifiable-reward RL (GRPO, DPO fallback) for small-model Text-to-SQL on Spider, with a read-only SQLite executor."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12,<3.14"
+# Laptop and CI default: 3.12 (.python-version). Colab runs 3.13, tested by its own CI job.
 # Local/CPU dependencies only. GPU training dependencies are installed in Colab from
 # notebooks/requirements-colab.txt and are deliberately not part of uv.lock.
 dependencies = [

@@ -41,8 +41,8 @@ from text2sql.spike.reward_stub import stub_reward
 
 GIB = 1024**3
 _VERSION_PKGS = (
-    "torch", "transformers", "trl", "peft", "bitsandbytes", "unsloth", "vllm", "datasets",
-    "accelerate",
+    "text2sql", "torch", "transformers", "trl", "peft", "bitsandbytes", "unsloth", "vllm",
+    "datasets", "accelerate",
 )  # fmt: skip
 
 

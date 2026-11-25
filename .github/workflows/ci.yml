@@ -21,11 +21,16 @@ env:
 
 jobs:
   checks:
-    name: lint, types, tests (${{ matrix.os }})
+    name: lint, types, tests (${{ matrix.os }}, py${{ matrix.python }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        python: ["3.12"]
+        include:
+          # Colab's runtime is Python 3.13; this extra job proves the package supports it.
+          - os: ubuntu-latest
+            python: "3.13"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -36,10 +41,15 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
+      - name: Use Python 3.13 for the Colab-compatibility job
+        if: ${{ matrix.python == '3.13' }}
+        run: uv python pin 3.13
       - name: Install Python (from .python-version)
         run: uv python install
       - name: Install locked environment (fails if uv.lock is out of date)
         run: uv sync --locked
+      - name: Show interpreter
+        run: uv run --locked python --version
       - name: Smoke test (fresh clone)
         run: uv run pytest -m smoke
       - name: Ruff lint
