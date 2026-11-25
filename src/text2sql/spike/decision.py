@@ -116,6 +116,22 @@ def decide(trials: list[TrialResult], cfg: SpikeConfig) -> Decision:
     )
 
 
+def completion_blockers(decision: Decision, resume_ok: bool | None) -> list[str]:
+    """Reasons the spike stage must NOT be marked complete (empty list = complete).
+
+    SQL-1 needs both halves of the evidence: a GRPO/DPO decision backed by measurements, and a
+    verified checkpoint resume (``resume_ok`` is None when ``resume_check.json`` is missing).
+    """
+    blockers = []
+    if decision.method == "INCONCLUSIVE":
+        blockers.append(f"decision INCONCLUSIVE: {decision.reason}; fix the environment, re-run")
+    if resume_ok is None:
+        blockers.append("resume_check.json missing: run resume1, restart the session, resume2")
+    elif not resume_ok:
+        blockers.append("resume check failed: see resume_check.json")
+    return blockers
+
+
 def load_trials(directory: Path) -> list[TrialResult]:
     return [
         TrialResult.model_validate(json.loads(p.read_text(encoding="utf-8")))

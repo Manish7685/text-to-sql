@@ -1,3 +1,3 @@
 """Verifiable-reward RL for small-model Text-to-SQL."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"

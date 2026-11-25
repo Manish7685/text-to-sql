@@ -33,7 +33,10 @@ results/*
 !results/.gitkeep
 !results/spike/
 results/spike/*
-!results/spike/*.json
+!results/spike/*/
+results/spike/*/*
+!results/spike/*/*.json
+!results/spike/*/pip-freeze.txt
 
 # Editors / OS
 .vscode/

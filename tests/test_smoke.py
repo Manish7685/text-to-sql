@@ -13,7 +13,7 @@ pytestmark = pytest.mark.smoke
 
 
 def test_package_imports() -> None:
-    assert text2sql.__version__ == "0.1.1"
+    assert text2sql.__version__ == "0.1.2"
     for module in ("text2sql.sql.executor", "text2sql.spike.decision", "text2sql.config"):
         importlib.import_module(module)
 

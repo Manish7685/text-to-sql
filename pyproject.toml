@@ -1,6 +1,6 @@
 [project]
 name = "text2sql"
-version = "0.1.1"
+version = "0.1.2"
 description = "Verifiable-reward RL (GRPO, DPO fallback) for small-model Text-to-SQL on Spider, with a read-only SQLite executor."
 readme = "README.md"
 license = "MIT"

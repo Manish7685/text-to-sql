@@ -8,7 +8,7 @@ import pytest
 
 from text2sql.config import SpikeConfig
 from text2sql.spike import toy
-from text2sql.spike.decision import TrialResult, decide, length_scale
+from text2sql.spike.decision import TrialResult, completion_blockers, decide, length_scale
 from text2sql.spike.reward_stub import completion_text, stub_reward
 from text2sql.sql.executor import execute_read_only
 
@@ -96,3 +96,12 @@ def test_environment_failures_are_inconclusive_not_dpo() -> None:
     # One backend with real OOM evidence is enough for DPO, even if another failed to import.
     d2 = decide([broken, _grpo(4, None, ok=False)], CFG)
     assert d2.method == "DPO"
+
+
+def test_spike_completes_only_with_decision_and_verified_resume() -> None:
+    go = decide([_grpo(4, 60.0)], CFG)
+    assert completion_blockers(go, resume_ok=True) == []
+    assert "resume_check.json missing" in completion_blockers(go, resume_ok=None)[0]
+    assert "resume check failed" in completion_blockers(go, resume_ok=False)[0]
+    inconclusive = decide([], CFG)
+    assert len(completion_blockers(inconclusive, resume_ok=None)) == 2

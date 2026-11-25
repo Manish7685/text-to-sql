@@ -30,13 +30,13 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from text2sql.artifacts import StageDir, write_json_atomic
+from text2sql.artifacts import DONE_FILE, StageDir, write_json_atomic
 from text2sql.checkpointing import latest_checkpoint, verify_resume
 from text2sql.config import Backend, SpikeConfig, load_config
 from text2sql.prompting import build_messages, pad_schema
 from text2sql.runtime import seed_everything
 from text2sql.spike import toy
-from text2sql.spike.decision import TrialResult, decide, load_trials
+from text2sql.spike.decision import TrialResult, completion_blockers, decide, load_trials
 from text2sql.spike.reward_stub import stub_reward
 
 GIB = 1024**3
@@ -403,15 +403,16 @@ def cmd_decide(cfg: SpikeConfig, stage: StageDir) -> None:
     decision = decide(load_trials(spike_dir), cfg)
     write_json_atomic(spike_dir / "decision.json", decision.model_dump())
     print(decision.model_dump_json(indent=2), flush=True)
-    if decision.method == "INCONCLUSIVE":
-        raise SystemExit("INCONCLUSIVE: fix the environment and re-run; spike not marked complete")
     resume = spike_dir / "resume_check.json"
-    stage.mark_complete(
-        {
-            "decision": decision.method,
-            "resume_ok": json.loads(resume.read_text())["ok"] if resume.exists() else None,
-        }
+    resume_ok = (
+        bool(json.loads(resume.read_text(encoding="utf-8"))["ok"]) if resume.exists() else None
     )
+    blockers = completion_blockers(decision, resume_ok)
+    if blockers:
+        # A DONE.json from an earlier, incomplete run would wrongly mark the stage finished.
+        (spike_dir / DONE_FILE).unlink(missing_ok=True)
+        raise SystemExit("spike NOT complete:\n- " + "\n- ".join(blockers))
+    stage.mark_complete({"decision": decision.method, "resume_ok": resume_ok})
 
 
 def main(argv: list[str] | None = None) -> None:
