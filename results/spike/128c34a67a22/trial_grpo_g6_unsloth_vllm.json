@@ -1,0 +1,27 @@
+{
+  "backend": "unsloth_vllm",
+  "device_used_gib": 0.151,
+  "error": "RuntimeError: Unsloth: vLLM >= 0.28 moved bitsandbytes out of tree. Install it with `pip install vllm-bnb-plugin` to use load_in_4bit with fast_inference.",
+  "gpu_name": "Tesla T4",
+  "group_size": 6,
+  "kind": "grpo",
+  "max_completion_tokens": 192,
+  "ok": false,
+  "oom": false,
+  "peak_allocated_gib": 0.008,
+  "peak_reserved_gib": 0.021,
+  "traceback_tail": "\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth/tokenizers_v1.py\", line 654, in _wrapper\n    result = fn(*args, **kwargs)\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth/models/loader_utils.py\", line 5476, in _wrapper\n    return finish(fn(*args, **kwargs))\n                  ~~^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth/models/mistral_format.py\", line 692, in _wrapper\n    return fn(*args, **kwargs)\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth/models/fp8_to_nf4.py\", line 100, in _wrapper\n    return fn(*args, **kwargs)\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth/models/loader_utils.py\", line 1839, in _wrapper\n    return fn(*args, **kwargs)\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth/models/loader.py\", line 2072, in from_pretrained\n    model, tokenizer = dispatch_model.from_pretrained(\n                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n        model_name = model_name,\n        ^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<29 lines>...\n        **kwargs,\n        ^^^^^^^^^\n    )\n    ^\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth/models/qwen2.py\", line 78, in from_pretrained\n    return FastLlamaModel.from_pretrained(\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n        model_name = model_name,\n        ^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<10 lines>...\n        **kwargs,\n        ^^^^^^^^^\n    )\n    ^\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth_zoo/temporary_patches/moe_grouped_modulelist.py\", line 1144, in wrapper\n    result = func(*args, **kwargs)\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth/models/llama.py\", line 4788, in from_pretrained\n    llm = load_vllm(**load_vllm_kwargs)\n  File \"/usr/local/lib/python3.13/dist-packages/unsloth_zoo/vllm_utils.py\", line 5183, in load_vllm\n    raise RuntimeError(\n    ...<3 lines>...\n    )\nRuntimeError: Unsloth: vLLM >= 0.28 moved bitsandbytes out of tree. Install it with `pip install vllm-bnb-plugin` to use load_in_4bit with fast_inference.\n",
+  "versions": {
+    "accelerate": "1.15.0",
+    "bitsandbytes": "0.50.2",
+    "datasets": "4.8.5",
+    "peft": "0.21.2",
+    "python": "3.13.16",
+    "text2sql": "0.1.3",
+    "torch": "2.14.0",
+    "transformers": "5.22.2",
+    "trl": "1.15.0",
+    "unsloth": "2026.11.11",
+    "vllm": "0.34.0"
+  }
+}

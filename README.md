@@ -5,7 +5,10 @@ QLoRA SFT and then GRPO using an execution-based reward (DPO on execution-ranked
 infeasible on a free T4, labelled as such), served as a quantized GGUF model behind a read-only
 SQLite executor.
 
-**Status: SQL-1 (design + scaffold + GRPO feasibility spike) in progress. No results yet.**
+**Status: SQL-1 (design, scaffold, GRPO feasibility spike) done, pending the end-of-milestone
+review. Spike decision: GRPO
+(G=4, ~3.2 T4-hours projected for 300 steps); checkpoint resume verified on a T4. No model
+results yet: SFT and evaluation start at SQL-2.** Evidence: [`results/spike/`](results/spike/).
 
 Design: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md).
 

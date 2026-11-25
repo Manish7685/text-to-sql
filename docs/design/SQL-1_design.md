@@ -136,6 +136,34 @@ The goal is to decide **GRPO or DPO** with evidence before SQL-4, using under on
 - **Recorded to `results/spike/*.json`:** peak VRAM (`torch.cuda.max_memory_allocated`), seconds per step, any out-of-memory errors, library versions and GPU name.
 - **Go/no-go rule:** **GRPO** if G ≥ 4 fits without out-of-memory errors at ≤1,000 prompt + 192 completion tokens **and** the projected time for 300 GRPO steps is ≤ 6 T4 sessions (≈ 18 GPU-h). Otherwise **DPO**. The spike says nothing about whether the reward works; that is SQL-4's job.
 
+### Spike result (measured, 2026-11-25): GRPO
+
+Evidence: `results/spike/128c34a67a22/` (config hash of `configs/spike.yaml`). Tesla T4, Python
+3.13.16, torch 2.14.0, transformers 5.22.2, TRL 1.15.0, Unsloth 2026.11.11 (`pip-freeze.txt`).
+
+| Trial (5 steps, ~1,026 prompt tokens) | Backend | Result | s/step (median, excl. step 1) | Peak allocated |
+|---|---|---|---|---|
+| SFT | Unsloth | ok | 1.18 | 1.57 GiB |
+| GRPO G=4 | Unsloth | ok | 17.51 | 2.08 GiB |
+| GRPO G=6 | Unsloth | ok | 25.59 | 2.49 GiB |
+| GRPO G=8 | Unsloth | ok | 26.74 | 2.89 GiB |
+| all four | Unsloth + vLLM | environment failure (vLLM 0.34 needs `vllm-bnb-plugin` for 4-bit), not OOM | – | – |
+
+- **Decision: GRPO**, G=4, plain Unsloth (no vLLM). Projection: 17.51 s × length scale 2.21
+  (mean completion 86.7 of 192 tokens, scaled up to be conservative, decision E6) × 300 steps =
+  **3.23 h ≈ 2 sessions**, within the 18 h budget. vLLM was not needed, so the plugin was not added.
+- **Resume (P1-M2):** trained to step 3, checkpoint saved, process killed, session restarted;
+  resumed from `checkpoint-3` with optimizer and RNG state and ran exactly 2 more steps to step 5
+  (`resume_check.json`, `ok: true`). `DONE.json` is written only when the decision exists and
+  the resume check passed.
+- **Fix found on the way:** the first resume attempt crashed because the resume path imported TRL
+  before Unsloth, so stock TRL cast the 4-bit LoRA adapters to bf16 under the fp16 GradScaler.
+  Fixed in 0.1.3 (model loaded before TRL, precision pre-flight before step 1).
+- **Provenance:** the four Unsloth trials ran with package 0.1.1, the resume test and the vLLM
+  retries with 0.1.3 (each trial records its `text2sql` version). Library versions are identical
+  across both sessions, and the trial code path is unchanged between 0.1.1 and 0.1.3.
+- The spike measures feasibility only, not reward quality (SQL-4).
+
 ## 8. Milestone plan (tracker v2)
 
 | ID | Contents | Done when |

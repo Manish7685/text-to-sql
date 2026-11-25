@@ -1,0 +1,10 @@
+{
+  "expected_final_step": 5,
+  "has_optimizer_state": true,
+  "has_rng_state": true,
+  "ok": true,
+  "resumed_from": "checkpoint-3",
+  "step_after_resume": 5,
+  "step_at_save": 3,
+  "steps_run_after_resume": 2
+}

@@ -1,0 +1,12 @@
+{
+  "backend": "unsloth",
+  "budget_hours": 18.0,
+  "group_size": 4,
+  "length_scale": 2.214532871972318,
+  "measured_sec_per_step": 17.508427472999927,
+  "method": "GRPO",
+  "planned_steps": 300,
+  "projected_hours": 3.231082347958463,
+  "projected_sessions": 2,
+  "reason": "G=4 fits on unsloth; projected 3.2 h for 300 steps (within the 18 h budget)"
+}

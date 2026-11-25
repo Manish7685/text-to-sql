@@ -1,0 +1,9 @@
+{
+  "completed_at": "2026-11-25T16:01:56+00:00",
+  "config_hash": "128c34a67a22",
+  "stage": "spike",
+  "summary": {
+    "decision": "GRPO",
+    "resume_ok": true
+  }
+}

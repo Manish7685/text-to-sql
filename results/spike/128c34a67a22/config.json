@@ -1,0 +1,44 @@
+{
+  "backends": [
+    "unsloth_vllm",
+    "unsloth",
+    "trl"
+  ],
+  "decision_group_size": 4,
+  "group_sizes": [
+    4,
+    6,
+    8
+  ],
+  "grpo_steps_per_trial": 5,
+  "learning_rate": 5e-06,
+  "load_in_4bit": true,
+  "lora": {
+    "alpha": 16,
+    "dropout": 0.0,
+    "r": 16,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "max_completion_tokens": 192,
+  "max_sessions": 6,
+  "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "planned_grpo_steps": 300,
+  "prompt_tokens_target": 1000,
+  "prompts_per_step": 2,
+  "resume_group_size": 4,
+  "resume_save_step": 3,
+  "resume_total_steps": 5,
+  "seed": 1234,
+  "session_hours": 3.0,
+  "sft_steps": 5,
+  "stage": "spike",
+  "vllm_gpu_memory_utilization": 0.5
+}

@@ -1,0 +1,31 @@
+{
+  "backend": "unsloth",
+  "device_used_gib": 1.634,
+  "gpu_name": "Tesla T4",
+  "group_size": 4,
+  "ignored_config_keys": [
+    "max_prompt_length"
+  ],
+  "kind": "grpo",
+  "max_completion_tokens": 192,
+  "mean_completion_tokens": 86.7,
+  "ok": true,
+  "peak_allocated_gib": 2.079,
+  "peak_reserved_gib": 2.195,
+  "prompt_tokens": 1026,
+  "sec_per_step_median": 17.508427472999927,
+  "steps": 5,
+  "versions": {
+    "accelerate": "1.15.0",
+    "bitsandbytes": "0.50.2",
+    "datasets": "4.8.5",
+    "peft": "0.21.2",
+    "python": "3.13.16",
+    "text2sql": "0.1.1",
+    "torch": "2.14.0",
+    "transformers": "5.22.2",
+    "trl": "1.15.0",
+    "unsloth": "2026.11.11",
+    "vllm": "0.34.0"
+  }
+}
