@@ -27,19 +27,22 @@ import subprocess
 import sys
 import time
 import traceback
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from text2sql.artifacts import DONE_FILE, StageDir, write_json_atomic
-from text2sql.checkpointing import latest_checkpoint, verify_resume
+from text2sql.checkpointing import global_step, latest_checkpoint, verify_resume
 from text2sql.config import Backend, SpikeConfig, load_config
 from text2sql.prompting import build_messages, pad_schema
 from text2sql.runtime import seed_everything
 from text2sql.spike import toy
 from text2sql.spike.decision import TrialResult, completion_blockers, decide, load_trials
+from text2sql.spike.precision import T4_PRECISION, precision_problems
 from text2sql.spike.reward_stub import stub_reward
 
 GIB = 1024**3
+ResumeTrainerFactory = Callable[[SpikeConfig, Backend, Path], Any]
 _VERSION_PKGS = (
     "text2sql", "torch", "transformers", "trl", "peft", "bitsandbytes", "unsloth", "vllm",
     "datasets", "accelerate",
@@ -211,8 +214,7 @@ def _grpo_args(cfg: SpikeConfig, g: int, out: Path, max_steps: int, save_steps: 
         "learning_rate": cfg.learning_rate,
         "beta": 0.04,  # keep the KL term, so memory reflects the design
         "temperature": 1.0,
-        "fp16": True,
-        "bf16": False,
+        **T4_PRECISION,  # fp16 + GradScaler, no bf16 (same values as before)
         "logging_steps": 1,
         "seed": cfg.seed,
         "report_to": "none",
@@ -345,9 +347,14 @@ def _resume_backend(cfg: SpikeConfig, spike_dir: Path) -> Backend:
 
 
 def _resume_trainer(cfg: SpikeConfig, backend: Backend, work: Path) -> Any:
+    # Load the model FIRST: `_load_model` imports unsloth, which replaces trl's GRPOTrainer with
+    # its patched version. Importing GRPOTrainer before that binds the stock TRL class, which
+    # casts the LoRA adapters of a 4-bit model to bfloat16 and crashes the fp16 GradScaler on a
+    # T4 (the first resume1 failure). `run_trial` already used this order, which is why the GRPO
+    # trials worked.
+    model, tok, peft_cfg = _load_model(cfg, backend)
     from trl import GRPOTrainer
 
-    model, tok, peft_cfg = _load_model(cfg, backend)
     schema, _ = _padded_schema(cfg, tok)
     db = toy.build_toy_db(work / "toy.sqlite")
     args, _ignored = _grpo_args(
@@ -359,43 +366,104 @@ def _resume_trainer(cfg: SpikeConfig, backend: Backend, work: Path) -> Any:
     )  # fmt: skip
 
 
-def cmd_resume1(cfg: SpikeConfig, stage: StageDir) -> None:
-    """Train until the checkpoint at ``resume_save_step`` is on Drive, then kill the process."""
+def _callback_base() -> type:
+    from transformers import TrainerCallback  # imported after unsloth (trainer already built)
+
+    return TrainerCallback  # type: ignore[no-any-return]
+
+
+def _require_t4_precision(trainer: Any, backend: Backend) -> None:
+    """Fail before step 1 if the trainable parameters cannot train under the T4 settings."""
+    problems = precision_problems(
+        trainer.model.named_parameters(),
+        fp16=bool(trainer.args.fp16),
+        bf16=bool(trainer.args.bf16),
+        trainer_class=type(trainer).__name__,
+        expect_unsloth_trainer=backend in ("unsloth", "unsloth_vllm"),
+    )
+    if problems:
+        raise SystemExit("precision pre-flight failed:\n- " + "\n- ".join(problems))
+    print(f"precision pre-flight ok ({type(trainer).__name__}, fp16 GradScaler)", flush=True)
+
+
+def cmd_resume1(
+    cfg: SpikeConfig,
+    stage: StageDir,
+    *,
+    make_trainer: ResumeTrainerFactory = _resume_trainer,
+    callback_base: type | None = None,
+    exit_fn: Callable[[int], Any] = os._exit,
+) -> None:
+    """Train until the checkpoint at ``resume_save_step`` is on Drive, then kill the process.
+
+    ``make_trainer``, ``callback_base`` and ``exit_fn`` exist so tests can drive this logic with a
+    fake trainer on a CPU; Colab always uses the defaults.
+    """
     spike_dir = stage.ensure()
     work = spike_dir / "work"
-    if latest_checkpoint(work / "resume") is not None:
+    out = work / "resume"
+    if latest_checkpoint(out) is not None:
         print("checkpoint already on Drive; continue with resume2", flush=True)
         return
-    from transformers import TrainerCallback
-
     seed_everything(cfg.seed)
-    trainer = _resume_trainer(cfg, _resume_backend(cfg, spike_dir), work)
+    backend = _resume_backend(cfg, spike_dir)
+    trainer = make_trainer(cfg, backend, work)
+    _require_t4_precision(trainer, backend)
+    base = callback_base or _callback_base()
+    save_step = cfg.resume_save_step
 
-    class _KillAfterSave(TrainerCallback):  # type: ignore[misc]
+    class _KillAfterSave(base):  # type: ignore[misc,valid-type]
         def on_save(self, args: Any, state: Any, control: Any, **kw: Any) -> None:
-            if state.global_step >= cfg.resume_save_step:
-                print(f"saved step {state.global_step}; simulating a disconnect", flush=True)
-                os._exit(0)  # hard exit, like a dropped Colab session
+            if state.global_step < save_step:
+                return
+            saved = latest_checkpoint(out)
+            if saved is None or global_step(saved) != state.global_step:
+                print(f"no complete checkpoint for step {state.global_step} in {out}", flush=True)
+                exit_fn(1)
+                return
+            print(f"saved {saved}; simulating a disconnect", flush=True)
+            exit_fn(0)  # hard exit, like a dropped Colab session
 
     trainer.add_callback(_KillAfterSave())
     trainer.train()
+    # Only reached if training finished without the save above: the resume test did not happen.
+    raise SystemExit(f"resume1 finished without saving a checkpoint at step {save_step}")
 
 
-def cmd_resume2(cfg: SpikeConfig, stage: StageDir) -> None:
+def cmd_resume2(
+    cfg: SpikeConfig,
+    stage: StageDir,
+    *,
+    make_trainer: ResumeTrainerFactory = _resume_trainer,
+    callback_base: type | None = None,
+) -> None:
     spike_dir = stage.ensure()
     work = spike_dir / "work"
     saved = latest_checkpoint(work / "resume")
     if saved is None:
         raise SystemExit("no checkpoint found; run resume1 first")
     seed_everything(cfg.seed)
-    trainer = _resume_trainer(cfg, _resume_backend(cfg, spike_dir), work)
+    backend = _resume_backend(cfg, spike_dir)
+    trainer = make_trainer(cfg, backend, work)
+    _require_t4_precision(trainer, backend)
+    base = callback_base or _callback_base()
+    executed: list[int] = []
+
+    class _CountSteps(base):  # type: ignore[misc,valid-type]
+        def on_step_end(self, args: Any, state: Any, control: Any, **kw: Any) -> None:
+            executed.append(int(state.global_step))
+
+    trainer.add_callback(_CountSteps())
+    print(f"resuming from {saved}", flush=True)
     trainer.train(resume_from_checkpoint=str(saved))
     final = work / "resume" / "final"
     final.mkdir(parents=True, exist_ok=True)
     trainer.state.save_to_json(str(final / "trainer_state.json"))
-    check = verify_resume(saved, final, cfg.resume_total_steps)
+    check = verify_resume(saved, final, cfg.resume_total_steps, len(executed))
     write_json_atomic(spike_dir / "resume_check.json", check.model_dump())
     print(check.model_dump_json(indent=2), flush=True)
+    if not check.ok:
+        raise SystemExit("resume check FAILED (see resume_check.json)")
 
 
 def cmd_decide(cfg: SpikeConfig, stage: StageDir) -> None:

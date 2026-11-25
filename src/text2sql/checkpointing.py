@@ -48,16 +48,30 @@ class ResumeCheck(BaseModel):
     expected_final_step: int
     has_optimizer_state: bool
     has_rng_state: bool
+    steps_run_after_resume: int
     ok: bool
 
 
-def verify_resume(saved: Path, final: Path, expected_final_step: int) -> ResumeCheck:
-    """Check that training continued from ``saved`` (same counter, optimizer and RNG state)."""
+def verify_resume(
+    saved: Path, final: Path, expected_final_step: int, steps_run_after_resume: int
+) -> ResumeCheck:
+    """Check that training continued from ``saved`` (same counter, optimizer and RNG state).
+
+    ``steps_run_after_resume`` is the number of optimizer steps the resuming process actually
+    executed. A run that silently restarted from step 0 also ends at ``expected_final_step``, but
+    it executes every step again, so this count is what proves the checkpoint was used.
+    """
     step_at_save = global_step(saved)
     step_after = global_step(final)
     has_opt = all((saved / f).is_file() for f in RESUME_FILES)
     has_rng = any(saved.glob("rng_state*.pth"))
-    ok = has_opt and has_rng and step_after == expected_final_step and step_after > step_at_save
+    ok = (
+        has_opt
+        and has_rng
+        and step_after == expected_final_step
+        and step_after > step_at_save
+        and steps_run_after_resume == expected_final_step - step_at_save
+    )
     return ResumeCheck(
         resumed_from=saved.name,
         step_at_save=step_at_save,
@@ -65,5 +79,6 @@ def verify_resume(saved: Path, final: Path, expected_final_step: int) -> ResumeC
         expected_final_step=expected_final_step,
         has_optimizer_state=has_opt,
         has_rng_state=has_rng,
+        steps_run_after_resume=steps_run_after_resume,
         ok=ok,
     )

@@ -83,7 +83,9 @@ def test_verify_resume_dummy_checkpoint(tmp_path: Path) -> None:
     final = tmp_path / "final"
     final.mkdir()
     (final / "trainer_state.json").write_text(json.dumps({"global_step": 5}))
-    assert verify_resume(saved, final, expected_final_step=5).ok
-    assert not verify_resume(saved, final, expected_final_step=6).ok
+    assert verify_resume(saved, final, expected_final_step=5, steps_run_after_resume=2).ok
+    assert not verify_resume(saved, final, expected_final_step=6, steps_run_after_resume=2).ok
+    # Restarted from scratch: reaches step 5 too, but ran all 5 steps again.
+    assert not verify_resume(saved, final, expected_final_step=5, steps_run_after_resume=5).ok
     (saved / "optimizer.pt").unlink()
-    assert not verify_resume(saved, final, expected_final_step=5).ok
+    assert not verify_resume(saved, final, expected_final_step=5, steps_run_after_resume=2).ok
