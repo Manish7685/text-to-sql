@@ -1,0 +1,15 @@
+{
+  "gemini_pool_few_shot-a267a38106": {
+    "latency": "valid (0.2.4 times only the provider call): p50 0.94 s, p95 31.7 s, max 147 s - occasional slow free-tier calls.",
+    "mixed_model": "answered by gemini-3.1-flash-lite 178, gemini-3.5-flash-lite 20 (its owner-verified daily quota). Per-model EX on the questions each answered (different questions, not comparable): 3.5FL 20/20, 3.1FL 0.815.",
+    "quota_finding": "gemini-3.1-flash-lite accepted all 200 requests (app cap) with no daily-quota 429, so its real free daily limit is above 200; the 20/day assumption used for the single-model gemini31 baseline is far too conservative.",
+    "retries": "18 predictions needed retries (22 extra requests, transient errors); 200 requests to 3.1FL = 178 answers + 22 retries.",
+    "scored": "official setting (value_placeholder=True)",
+    "status": "198/200 completed 2026-11-28 (text2sql 0.2.4); dev-1028 and dev-1030 never attempted (owner chose to skip them). They are scored as generation_error, so n stays 200 and the score can only be understated (<= 1 point)."
+  },
+  "groq_qwen27b_few_shot-bee4e73a84": {
+    "latency_caveat": "gen_latency_ms in this run INCLUDES the client's own rate-limit pacing waits (bug fixed in text2sql 0.2.4, which times only the provider call). The p50 (469 ms) is closest to true call time; mean 12.9 s and p95 58.5 s are dominated by pacing and must not be reported as model latency.",
+    "scored": "official setting (value_placeholder=True); EX/EM are valid",
+    "status": "DONE 2026-11-28: 200/200 completed, 0 failures, finish_reason stop x200, 200 requests, 145,001 tokens (ledger), text2sql 0.2.3, reasoning_effort none / reasoning_format hidden"
+  }
+}

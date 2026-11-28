@@ -23,7 +23,10 @@ from pydantic import BaseModel, ConfigDict
 from sqlglot import exp
 from sqlglot.errors import ParseError
 
-ErrorKind = Literal["rejected", "syntax", "denied", "timeout", "execution"]
+# rejected: not a single read-only query (layer 1); syntax: unparsable; denied: blocked by the
+# authorizer (layer 3); timeout: deadline hit (layer 4); execution: any other SQLite error;
+# missing_db: the database file does not exist (nothing is created).
+ErrorKind = Literal["rejected", "syntax", "denied", "timeout", "execution", "missing_db"]
 
 _ALLOWED_ACTIONS = frozenset(
     {
@@ -54,7 +57,13 @@ class ExecutionResult(BaseModel):
 def check_statement(sql: str) -> str | None:
     """Return a rejection reason, or None if ``sql`` is a single read-only query."""
     try:
-        statements = [s for s in sqlglot.parse(sql, read="sqlite") if s is not None]
+        # sqlglot turns a comment after the final ';' into an empty ``Semicolon`` statement that
+        # holds only the comment. It executes nothing, so it is not counted as a statement.
+        statements = [
+            s
+            for s in sqlglot.parse(sql, read="sqlite")
+            if s is not None and not isinstance(s, exp.Semicolon)
+        ]
     except ParseError as e:
         return f"parse error: {str(e).splitlines()[0]}"
     if len(statements) != 1:
@@ -72,37 +81,67 @@ def _authorizer(action: int, arg1: str | None, arg2: str | None, *_: object) -> 
     return sqlite3.SQLITE_OK
 
 
+def _decode_text(raw: bytes) -> str:
+    return raw.decode("utf-8", errors="ignore")
+
+
 def connect_read_only(db_path: Path) -> sqlite3.Connection:
+    """Open ``db_path`` read-only with the authorizer installed.
+
+    Never creates a file: the ``is_file`` check rejects missing paths and directories, and the
+    ``mode=ro`` URI makes SQLite itself refuse to create one even if the file vanished between
+    the check and the open. If set-up fails after the open (for example the file is not a
+    SQLite database), the connection is closed before the error propagates.
+    """
     if not db_path.is_file():
         raise FileNotFoundError(db_path)
     uri = f"{db_path.resolve().as_uri()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
-    conn.execute("PRAGMA query_only = ON")
-    conn.set_authorizer(_authorizer)
+    # Some Spider databases (e.g. wta_1) hold bytes that are not valid UTF-8. Decode like the
+    # official Spider/test-suite evaluator does (drop undecodable bytes) instead of failing.
+    conn.text_factory = _decode_text
+    try:
+        conn.execute("PRAGMA query_only = ON")
+        conn.set_authorizer(_authorizer)
+    except BaseException:
+        conn.close()
+        raise
     return conn
 
 
 def execute_read_only(
     db_path: Path, sql: str, *, timeout_s: float = 5.0, row_cap: int = 1_000
 ) -> ExecutionResult:
-    """Run ``sql`` against ``db_path`` under all four layers; never raises for bad SQL."""
-    start = time.monotonic()
+    """Run ``sql`` against ``db_path`` under all four layers.
+
+    Never raises for bad SQL or a bad database path: every failure is an ``ExecutionResult``
+    with ``ok=False`` and an ``error_kind``, so one failing query cannot stop an evaluation run.
+    Rows are returned as SQLite produced them (order and duplicates preserved, no
+    normalisation); comparing results is the evaluation harness's job.
+    """
+    # perf_counter: high resolution (time.monotonic ticks only every ~16 ms on Windows).
+    start = time.perf_counter()
 
     def done(**kw: Any) -> ExecutionResult:
-        return ExecutionResult(elapsed_ms=(time.monotonic() - start) * 1000, **kw)
+        return ExecutionResult(elapsed_ms=(time.perf_counter() - start) * 1000, **kw)
 
     reason = check_statement(sql)
     if reason is not None:
         kind: ErrorKind = "syntax" if reason.startswith("parse error") else "rejected"
         return done(ok=False, error_kind=kind, error=reason)
 
-    conn = connect_read_only(db_path)
+    try:
+        conn = connect_read_only(db_path)
+    except FileNotFoundError:
+        return done(ok=False, error_kind="missing_db", error=f"database not found: {db_path}")
+    except sqlite3.DatabaseError as e:  # e.g. "file is not a database"
+        return done(ok=False, error_kind="execution", error=f"cannot open database: {e}")
     deadline = start + timeout_s
     timed_out = False
 
     def progress() -> int:
         nonlocal timed_out
-        if time.monotonic() > deadline:
+        if time.perf_counter() > deadline:
             timed_out = True
             return 1  # non-zero aborts the statement
         return 0

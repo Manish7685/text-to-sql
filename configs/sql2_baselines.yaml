@@ -1,0 +1,118 @@
+# SQL-2 baselines (P1-M4, design §1/§4). Validated by text2sql.config.BaselinesConfig.
+# All systems share the prompt template, the 3 fixed few-shot demonstrations (few-shot runs),
+# greedy/temperature-0 decoding, max_new_tokens and the seed. Scored by `python -m text2sql.eval`.
+# Free API limits, sources and the chosen application limits: docs/sql2_free_api_providers.md.
+split: test            # Spider dev (1,034 questions); never used for tuning
+seed: 1234
+max_new_tokens: 256    # design §4 (Gemini max_output_tokens, Groq max_completion_tokens)
+few_shot:
+  seed: 1234           # fixed train demonstrations: one easy, one medium, one hard, distinct DBs
+  max_schema_chars: 1500
+subset_seed: 1234      # every API baseline uses the SAME seeded, difficulty-stratified subset
+max_failed_runs: 3     # a failed example is retried on at most 3 runs, then scored as a failure
+
+baselines:
+  # Local, full split (1,034 questions), Colab T4, fp16.
+  - name: base_zero_shot
+    shots: 0
+    engine: {kind: hf, model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct, batch_size: 8}
+  - name: base_few_shot
+    shots: 3
+    engine: {kind: hf, model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct, batch_size: 8}
+
+  # Free APIs, shared 200-question subset (owner decision 2026-11-26). Spending limit: zero.
+  - name: gemini_few_shot
+    shots: 3
+    subset_size: 200
+    engine:
+      kind: gemini
+      model: gemini-3.5-flash-lite
+      temperature: 0.0
+      verified: {rpm: 15, tpm: 250000, rpd: 20, checked_on: "2026-11-26",
+                 source: "owner's Google AI Studio rate-limit page"}
+      daily_request_budget: 20   # = verified RPD (owner-approved maximum); retries count
+      max_rpm: 12                # < 15
+      max_tpm: 200000            # 80% of 250k
+      max_retries: 4
+
+  # Second free Gemini model of similar strength (owner delegated the choice and the limits,
+  # 2026-11-27): the previous stable Flash-Lite generation. Free of charge on the free tier;
+  # 1,048,576 input / 65,536 output tokens; shutdown 2027-05-07 (Gemini deprecations page).
+  # Google publishes no per-model free-tier numbers (only the owner's AI Studio page shows them),
+  # so the limits are an explicit ASSUMPTION copied from its sibling 3.5 Flash-Lite. Safe either
+  # way: no billing account, the API answers 429 above the free quota, the run stops cleanly and
+  # records Google's actual limit (quotaValue). Separate per-model ledger and quota.
+  - name: gemini31_lite_few_shot
+    shots: 3
+    subset_size: 200
+    engine:
+      kind: gemini
+      model: gemini-3.1-flash-lite
+      temperature: 0.0
+      verified: {basis: assumed, rpm: 15, tpm: 250000, rpd: 20, checked_on: "2026-11-27",
+                 source: "assumed = owner-verified gemini-3.5-flash-lite limits; not published"}
+      daily_request_budget: 20
+      max_rpm: 12
+      max_tpm: 200000
+      max_retries: 4
+
+  # MIXED-MODEL Gemini pool (owner decision 2026-11-28: finish the 200 questions in as few days as
+  # possible). Each question goes to the first model below with quota left today; the answering
+  # model is recorded per prediction and the run is reported as a mixed pool, never as one
+  # model's score. Members are the current free Gemini text models (docs, 2026-11-27);
+  # gemini-2.5-flash is excluded (shutdown 2026-12-01, then rerouted). Per-model ledgers are
+  # shared with the single-model runs of the same model (one quota per model).
+  # Limits: 3.5 Flash-Lite = owner-verified 20/day. The others publish no free-tier numbers:
+  # basis provider_enforced = the app caps each at 200/day and Google's own daily 429 is the real
+  # stop (its quotaValue is recorded). No billing account, so nothing can be charged.
+  - name: gemini_pool_few_shot
+    shots: 3
+    subset_size: 200
+    engine:
+      kind: gemini_pool
+      temperature: 0.0
+      max_retries: 4
+      members:
+        - model: gemini-3.5-flash-lite
+          verified: {rpm: 15, tpm: 250000, rpd: 20, checked_on: "2026-11-26",
+                     source: "owner's Google AI Studio rate-limit page"}
+          daily_request_budget: 20
+        - model: gemini-3.1-flash-lite
+          verified: {basis: provider_enforced, checked_on: "2026-11-28",
+                     source: "free of charge per pricing page; per-model limits not published"}
+          daily_request_budget: 200
+        - model: gemini-2.5-flash-lite
+          verified: {basis: provider_enforced, checked_on: "2026-11-28",
+                     source: "free of charge per model page; per-model limits not published"}
+          daily_request_budget: 200
+        - model: gemini-3.6-flash
+          verified: {basis: provider_enforced, checked_on: "2026-11-28",
+                     source: "free of charge per pricing page; per-model limits not published"}
+          daily_request_budget: 200
+        - model: gemini-3.8-flash
+          verified: {basis: provider_enforced, checked_on: "2026-11-28",
+                     source: "free of charge per pricing page; per-model limits not published"}
+          daily_request_budget: 200
+
+  - name: groq_qwen27b_few_shot
+    shots: 3
+    subset_size: 200
+    engine:
+      kind: groq
+      # llama-3.3-70b-versatile was shut down on 2026-08-16 (docs/deprecations). qwen/qwen3.8-27b
+      # (preview) in instruct mode: reasoning_effort "none" = "The model will not use any
+      # reasoning tokens", so the shared 256-token output limit applies as for the other models.
+      model: qwen/qwen3.8-27b
+      temperature: 0.0
+      extra: {reasoning_effort: none, reasoning_format: hidden}
+      # Free-plan limits from the owner's Groq console (https://console.groq.com/settings/limits),
+      # not from the public docs (they show only Developer-plan tables). Application limits are
+      # well below them (validation: RPM strictly below, RPD at most, TPM/TPD at most 80%). At run
+      # time the client also stops if these exceed the live x-ratelimit-limit-* headers.
+      verified: {rpm: 30, tpm: 8000, rpd: 1000, tpd: 200000, checked_on: "2026-11-27",
+                 source: "owner's Groq console, free plan, qwen/qwen3.8-27b"}
+      daily_request_budget: 300  # 30% of 1,000 RPD (200 questions + retries need far fewer)
+      max_rpm: 10                # 1/3 of 30 RPM
+      max_tpm: 6000              # 75% of 8,000 TPM (~3 requests/minute at ~2k tokens)
+      daily_token_budget: 160000 # 80% of 200,000 TPD (the maximum allowed); ~141-185k needed for 200
+      max_retries: 4

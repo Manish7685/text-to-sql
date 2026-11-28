@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Literal
+from typing import ClassVar, Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -83,6 +83,277 @@ class SpikeConfig(StrictModel):
     def max_seq_length(self) -> int:
         # Prompt padding target plus completion plus a small margin for the chat template.
         return self.prompt_tokens_target + self.max_completion_tokens + 128
+
+
+class DataConfig(StrictModel):
+    """Spider acquisition and split settings (SQL-2, design §2).
+
+    The hash of this config names the prepared-data stage directory, so changing the seed, the
+    validation size or the source zip produces a new manifest instead of overwriting one.
+    """
+
+    stage: Literal["data"] = "data"
+    dataset: Literal["spider-1.0"] = "spider-1.0"
+    source_page: str = "https://yale-lily.github.io/spider"
+    drive_file_id: str = "1403EGqzIDoHMdQF4c9Bkyl7dZLZ5Wt6J"
+    zip_name: str = "spider_data.zip"
+    zip_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    licence: str = "CC BY-SA 4.0"
+    train_files: tuple[str, ...] = ("train_spider.json",)
+    test_file: str = "dev.json"
+    seed: int = 1234
+    val_target_questions: int = Field(450, ge=1, description="held-out train DBs, ~this many q")
+    gold_timeout_s: float = Field(30.0, gt=0)
+
+
+GEMINI_MODEL_ID = "gemini-3.5-flash-lite"  # owner decision C
+
+
+class HFEngine(StrictModel):
+    """Hugging Face fp16 greedy generation (decision 3: no 4-bit at inference)."""
+
+    kind: Literal["hf"] = "hf"
+    model_id: str = BASE_MODEL_ID
+    revision: str | None = None
+    batch_size: int = Field(8, ge=1)
+    max_input_tokens: int = Field(4096, ge=256)
+
+    def identity(self) -> dict[str, object]:
+        """What defines the outputs (the experiment ID); batch size included: padding can
+        change fp16 numerics slightly."""
+        return {
+            "kind": self.kind,
+            "model": self.model_id,
+            "revision": self.revision,
+            "batch_size": self.batch_size,
+        }
+
+
+PROVIDER_ENFORCED_CEILING = 250  # hard per-day cap when the provider's limit is unpublished
+
+
+class ProviderLimits(StrictModel):
+    """Free-tier limits and where they come from.
+
+    ``basis``:
+
+    * ``owner_console`` - read by the owner in the provider's console;
+    * ``official_docs`` - published by the provider;
+    * ``assumed`` - not published; a conservative value chosen on the owner's instruction;
+    * ``provider_enforced`` - not published and deliberately not guessed: the application caps
+      requests at ``PROVIDER_ENFORCED_CEILING`` per day and the provider's own daily-quota 429
+      (whose limit is recorded) is the real stop.
+
+    Every basis is spend-safe: the project has no billing account, so the provider rejects
+    requests above its free quota (429) instead of charging, and the client stops cleanly.
+    """
+
+    basis: Literal["owner_console", "official_docs", "assumed", "provider_enforced"] = (
+        "owner_console"
+    )
+    rpm: int | None = Field(None, ge=1)
+    tpm: int | None = Field(None, ge=1)
+    rpd: int | None = Field(None, ge=1)
+    tpd: int | None = Field(None, ge=1)
+    checked_on: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    source: str
+
+    @model_validator(mode="after")
+    def _numbers(self) -> Self:
+        if self.basis != "provider_enforced" and None in (self.rpm, self.tpm, self.rpd):
+            raise ValueError(f"basis {self.basis!r} needs rpm, tpm and rpd")
+        return self
+
+
+class _ApiEngine(StrictModel):
+    """Shared hard limits for a free API. Application limits must stay below the verified ones:
+    requests/minute strictly below, daily requests at most the verified RPD, tokens at most
+    ``SAFETY`` of the verified TPM/TPD."""
+
+    SAFETY: ClassVar[float] = 0.8
+    verified: ProviderLimits | None = None
+    daily_request_budget: int = Field(ge=0)
+    max_rpm: int = Field(ge=1)
+    max_tpm: int = Field(ge=100)
+    daily_token_budget: int | None = Field(None, ge=1)
+    max_retries: int = Field(4, ge=0, le=8)
+
+    @model_validator(mode="after")
+    def _below_verified(self) -> Self:
+        v = self.verified
+        if v is None:
+            return self
+        if v.basis == "provider_enforced":
+            if self.daily_request_budget > PROVIDER_ENFORCED_CEILING:
+                raise ValueError(f"daily_request_budget exceeds {PROVIDER_ENFORCED_CEILING}")
+            return self
+        if v.rpm is None or v.tpm is None or v.rpd is None:  # guaranteed by _numbers
+            raise ValueError("verified limits need rpm, tpm and rpd")
+        if self.max_rpm >= v.rpm:
+            raise ValueError(f"max_rpm {self.max_rpm} must be below the verified {v.rpm} RPM")
+        if self.daily_request_budget > v.rpd:
+            raise ValueError(f"daily_request_budget exceeds the verified {v.rpd} RPD")
+        if self.max_tpm > self.SAFETY * v.tpm:
+            raise ValueError(f"max_tpm must be <= {self.SAFETY:.0%} of the verified {v.tpm} TPM")
+        if v.tpd is not None and (
+            self.daily_token_budget is None or self.daily_token_budget > self.SAFETY * v.tpd
+        ):
+            raise ValueError(f"daily_token_budget must be set <= {self.SAFETY:.0%} of {v.tpd}")
+        return self
+
+
+class GeminiEngine(_ApiEngine):
+    """Gemini free tier (decision C). Owner's AI Studio limits: 15 RPM, 250k TPM, 20 RPD."""
+
+    kind: Literal["gemini"] = "gemini"
+    model: str = GEMINI_MODEL_ID
+    temperature: float = Field(0.0, ge=0.0, le=2.0)
+    thinking: dict[str, str | int] | None = None
+    verified: ProviderLimits | None = ProviderLimits(
+        rpm=15,
+        tpm=250_000,
+        rpd=20,
+        checked_on="2026-11-26",
+        source="owner's Google AI Studio rate-limit page",
+    )
+    daily_request_budget: int = Field(20, ge=0, le=20)
+    max_rpm: int = Field(12, ge=1, le=14)
+    max_tpm: int = Field(200_000, ge=100, le=250_000)
+
+    def identity(self) -> dict[str, object]:
+        return {
+            "kind": self.kind,
+            "model": self.model,
+            "temperature": self.temperature,
+            "thinking": self.thinking,
+        }
+
+
+# Groq models shut down for free/developer usage (https://console.groq.com/docs/deprecations,
+# checked 2026-11-26): requests to them return errors, so they are rejected in the config.
+GROQ_DEPRECATED_MODELS: dict[str, str] = {
+    "llama-3.3-70b-versatile": "2026-08-16",
+    "llama-3.1-8b-instant": "2026-08-16",
+    "qwen/qwen3.6-27b": "2026-09-14",
+    "qwen/qwen3-32b": "2026-07-17",
+    "meta-llama/llama-4-scout-17b-16e-instruct": "2026-07-17",
+    "meta-llama/llama-4-maverick-17b-128e-instruct": "2026-03-09",
+    "moonshotai/kimi-k2-instruct-0905": "2026-04-15",
+    "groq/compound": "2026-09-21",
+    "groq/compound-mini": "2026-09-21",
+}
+
+
+class GeminiPoolMember(_ApiEngine):
+    """One model of a :class:`GeminiPoolEngine` (its own free quota and ledger)."""
+
+    kind: Literal["gemini"] = "gemini"  # same ledger file as a single-model run of this model
+    model: str
+    daily_request_budget: int = Field(20, ge=0, le=PROVIDER_ENFORCED_CEILING)
+    max_rpm: int = Field(12, ge=1, le=14)
+    max_tpm: int = Field(200_000, ge=100, le=250_000)
+
+
+class GeminiPoolEngine(StrictModel):
+    """Several free Gemini models used in turn so one run can finish sooner (owner decision
+    2026-11-28). Each question is answered by the first model with quota left; the model is
+    recorded per prediction and the result is reported as a MIXED-MODEL pool, never as any
+    single model's score."""
+
+    kind: Literal["gemini_pool"] = "gemini_pool"
+    temperature: float = Field(0.0, ge=0.0, le=2.0)
+    thinking: dict[str, str | int] | None = None
+    max_retries: int = Field(4, ge=0, le=8)
+    members: tuple[GeminiPoolMember, ...] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def _members(self) -> Self:
+        models = [m.model for m in self.members]
+        if len(models) != len(set(models)):
+            raise ValueError("pool models must be unique")
+        if any(m.verified is None for m in self.members):
+            raise ValueError("every pool model needs a limits record (`verified`)")
+        return self
+
+    def identity(self) -> dict[str, object]:
+        return {
+            "kind": self.kind,
+            "models": [m.model for m in self.members],
+            "temperature": self.temperature,
+            "thinking": self.thinking,
+        }
+
+
+class GroqEngine(_ApiEngine):
+    """Groq free plan (no payment method). Its free-plan limits are not published in the docs
+    (only the owner's console shows them), so ``verified`` must be filled in from
+    https://console.groq.com/settings/limits before any request; until then runs refuse."""
+
+    kind: Literal["groq"] = "groq"
+    model: str = "qwen/qwen3.8-27b"
+    temperature: float = Field(0.0, ge=0.0, le=2.0)
+    extra: dict[str, str | int | bool] = Field(default_factory=dict)
+    daily_request_budget: int = Field(100, ge=0)
+    max_rpm: int = Field(6, ge=1)
+    max_tpm: int = Field(5_000, ge=100)
+
+    @model_validator(mode="after")
+    def _not_deprecated(self) -> Self:
+        if self.model in GROQ_DEPRECATED_MODELS:
+            raise ValueError(
+                f"Groq model {self.model!r} was shut down on {GROQ_DEPRECATED_MODELS[self.model]} "
+                "(https://console.groq.com/docs/deprecations)"
+            )
+        return self
+
+    def identity(self) -> dict[str, object]:
+        return {
+            "kind": self.kind,
+            "model": self.model,
+            "temperature": self.temperature,
+            "extra": self.extra,
+        }
+
+
+Engine = HFEngine | GeminiEngine | GeminiPoolEngine | GroqEngine
+
+
+class BaselineSpec(StrictModel):
+    name: str = Field(pattern=r"^[a-z0-9_]+$")
+    shots: int = Field(ge=0, le=8)
+    engine: Engine = Field(discriminator="kind")
+    subset_size: int | None = Field(None, ge=1, description="seeded stratified subset of split")
+
+
+class FewShotConfig(StrictModel):
+    seed: int = 1234
+    max_schema_chars: int = Field(1500, ge=200)
+
+
+class BaselinesConfig(StrictModel):
+    """SQL-2 baselines (P1-M4): identical prompts, decoding and seeds across systems."""
+
+    stage: Literal["sql2-baselines"] = "sql2-baselines"
+    split: Literal["val", "test"] = "test"
+    seed: int = 1234
+    max_new_tokens: int = Field(256, ge=16)
+    few_shot: FewShotConfig = FewShotConfig()
+    subset_seed: int = 1234
+    max_failed_runs: int = Field(3, ge=1)
+    baselines: tuple[BaselineSpec, ...]
+
+    @model_validator(mode="after")
+    def _unique(self) -> BaselinesConfig:
+        names = [b.name for b in self.baselines]
+        if len(names) != len(set(names)):
+            raise ValueError("baseline names must be unique")
+        return self
+
+    def get(self, name: str) -> BaselineSpec:
+        for b in self.baselines:
+            if b.name == name:
+                return b
+        raise KeyError(f"unknown baseline {name!r}; known: {[b.name for b in self.baselines]}")
 
 
 def load_config[T: StrictModel](path: Path, model: type[T]) -> T:

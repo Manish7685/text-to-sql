@@ -1,12 +1,17 @@
 """The one prompt format shared by every model and method (design §4; P1-R22).
 
 Base, SFT, RL and Gemini all receive exactly these messages, so differences in results come
-from the models, not the prompts.
+from the models, not the prompts. Few-shot demonstrations are earlier user/assistant turns in
+the same format as the real question; with no demonstrations the messages are exactly the
+zero-shot prompt used since SQL-1.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 SYSTEM_PROMPT = (
     "You are a SQLite expert. Write one SQLite query that answers the question using the "
@@ -20,15 +25,48 @@ def user_message(schema_ddl: str, question: str) -> str:
     return f"Database schema:\n{schema_ddl.strip()}\n\nQuestion: {question.strip()}"
 
 
-def build_messages(schema_ddl: str, question: str, answer_sql: str | None = None) -> list[Message]:
+def assistant_message(sql: str) -> str:
+    return f"```sql\n{sql.strip()}\n```"
+
+
+@dataclass(frozen=True)
+class Shot:
+    """One few-shot demonstration: a train example with the schema it is shown with."""
+
+    id: str
+    db_id: str
+    schema_ddl: str
+    question: str
+    sql: str
+
+
+def build_messages(
+    schema_ddl: str,
+    question: str,
+    answer_sql: str | None = None,
+    shots: Sequence[Shot] = (),
+) -> list[Message]:
     """Chat messages; with ``answer_sql`` the assistant turn is included (SFT targets)."""
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user_message(schema_ddl, question)},
-    ]
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for shot in shots:
+        messages.append({"role": "user", "content": user_message(shot.schema_ddl, shot.question)})
+        messages.append({"role": "assistant", "content": assistant_message(shot.sql)})
+    messages.append({"role": "user", "content": user_message(schema_ddl, question)})
     if answer_sql is not None:
-        messages.append({"role": "assistant", "content": f"```sql\n{answer_sql.strip()}\n```"})
+        messages.append({"role": "assistant", "content": assistant_message(answer_sql)})
     return messages
+
+
+def prompt_version(shots: Sequence[Shot] = ()) -> str:
+    """Short hash of everything that defines a prompt: system text, template and shots."""
+    spec = {
+        "system": SYSTEM_PROMPT,
+        "template": user_message("{schema}", "{question}"),
+        "assistant": assistant_message("{sql}"),
+        "shots": [[s.id, s.schema_ddl, s.question, s.sql] for s in shots],
+    }
+    digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode("utf-8")).hexdigest()
+    return f"p-{len(shots)}shot-{digest[:10]}"
 
 
 def pad_schema(

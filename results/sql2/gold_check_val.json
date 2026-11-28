@@ -1,0 +1,32 @@
+{
+  "by_difficulty": {
+    "easy": {
+      "em": 1.0,
+      "ex": 1.0,
+      "n": 83
+    },
+    "extra": {
+      "em": 1.0,
+      "ex": 1.0,
+      "n": 108
+    },
+    "hard": {
+      "em": 1.0,
+      "ex": 1.0,
+      "n": 111
+    },
+    "medium": {
+      "em": 1.0,
+      "ex": 1.0,
+      "n": 181
+    }
+  },
+  "em": 1.0,
+  "ex": 1.0,
+  "failures": [],
+  "harness_version": "text2sql-0.1.3+spider-eval-e97acc5",
+  "n": 483,
+  "passed": true,
+  "split": "val",
+  "value_placeholder": false
+}

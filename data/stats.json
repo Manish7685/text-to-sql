@@ -1,0 +1,239 @@
+{
+  "config_hash": "9cdf42542ade",
+  "dataset": "spider-1.0",
+  "excluded": 3,
+  "splits": {
+    "test": {
+      "columns_per_database": {
+        "max": 56.0,
+        "mean": 22.05,
+        "median": 17.5,
+        "min": 7.0
+      },
+      "construct_share": {
+        "aggregate": 0.5329,
+        "distinct": 0.0841,
+        "group_by": 0.2679,
+        "having": 0.0764,
+        "join": 0.3946,
+        "like": 0.0135,
+        "limit": 0.1828,
+        "nested_select": 0.0764,
+        "order_by": 0.2292,
+        "set_operation": 0.0774,
+        "where": 0.4768
+      },
+      "constructs_per_query": {
+        "max": 7.0,
+        "mean": 2.41,
+        "median": 2.0,
+        "min": 0.0
+      },
+      "difficulty": {
+        "easy": 248,
+        "extra": 166,
+        "hard": 174,
+        "medium": 446
+      },
+      "foreign_keys_per_database": {
+        "max": 11.0,
+        "mean": 3.2,
+        "median": 2.5,
+        "min": 1.0
+      },
+      "n_databases": 20,
+      "n_questions": 1034,
+      "question_chars": {
+        "max": 174.0,
+        "mean": 68.05,
+        "median": 66.0,
+        "min": 18.0
+      },
+      "question_words": {
+        "max": 28.0,
+        "mean": 12.43,
+        "median": 12.0,
+        "min": 4.0
+      },
+      "questions_per_database": {
+        "max": 120.0,
+        "mean": 51.7,
+        "median": 43.5,
+        "min": 4.0
+      },
+      "sql_chars": {
+        "max": 422.0,
+        "mean": 106.69,
+        "median": 89.0,
+        "min": 20.0
+      },
+      "sql_tokens": {
+        "max": 58.0,
+        "mean": 15.62,
+        "median": 13.0,
+        "min": 4.0
+      },
+      "tables_per_database": {
+        "max": 11.0,
+        "mean": 4.05,
+        "median": 3.0,
+        "min": 2.0
+      }
+    },
+    "train": {
+      "columns_per_database": {
+        "max": 352.0,
+        "mean": 27.42,
+        "median": 19.0,
+        "min": 6.0
+      },
+      "construct_share": {
+        "aggregate": 0.4681,
+        "distinct": 0.105,
+        "group_by": 0.2492,
+        "having": 0.0593,
+        "join": 0.3993,
+        "like": 0.022,
+        "limit": 0.159,
+        "nested_select": 0.0679,
+        "order_by": 0.2332,
+        "set_operation": 0.0748,
+        "where": 0.4957
+      },
+      "constructs_per_query": {
+        "max": 8.0,
+        "mean": 2.33,
+        "median": 2.0,
+        "min": 0.0
+      },
+      "difficulty": {
+        "easy": 1611,
+        "extra": 958,
+        "hard": 1349,
+        "medium": 2596
+      },
+      "foreign_keys_per_database": {
+        "max": 25.0,
+        "mean": 4.8,
+        "median": 3.0,
+        "min": 0.0
+      },
+      "n_databases": 133,
+      "n_questions": 6514,
+      "question_chars": {
+        "max": 224.0,
+        "mean": 70.29,
+        "median": 68.0,
+        "min": 16.0
+      },
+      "question_words": {
+        "max": 38.0,
+        "mean": 12.61,
+        "median": 12.0,
+        "min": 3.0
+      },
+      "questions_per_database": {
+        "max": 170.0,
+        "mean": 48.98,
+        "median": 40.0,
+        "min": 7.0
+      },
+      "sql_chars": {
+        "max": 577.0,
+        "mean": 108.29,
+        "median": 91.0,
+        "min": 18.0
+      },
+      "sql_tokens": {
+        "max": 87.0,
+        "mean": 15.75,
+        "median": 13.0,
+        "min": 4.0
+      },
+      "tables_per_database": {
+        "max": 26.0,
+        "mean": 5.2,
+        "median": 4.0,
+        "min": 2.0
+      }
+    },
+    "val": {
+      "columns_per_database": {
+        "max": 56.0,
+        "mean": 29.0,
+        "median": 19.0,
+        "min": 13.0
+      },
+      "construct_share": {
+        "aggregate": 0.4534,
+        "distinct": 0.0766,
+        "group_by": 0.3106,
+        "having": 0.0849,
+        "join": 0.3499,
+        "like": 0.058,
+        "limit": 0.1408,
+        "nested_select": 0.1304,
+        "order_by": 0.2195,
+        "set_operation": 0.0766,
+        "where": 0.5652
+      },
+      "constructs_per_query": {
+        "max": 7.0,
+        "mean": 2.47,
+        "median": 2.0,
+        "min": 0.0
+      },
+      "difficulty": {
+        "easy": 83,
+        "extra": 108,
+        "hard": 111,
+        "medium": 181
+      },
+      "foreign_keys_per_database": {
+        "max": 13.0,
+        "mean": 5.71,
+        "median": 4.0,
+        "min": 1.0
+      },
+      "n_databases": 7,
+      "n_questions": 483,
+      "question_chars": {
+        "max": 215.0,
+        "mean": 78.35,
+        "median": 76.0,
+        "min": 24.0
+      },
+      "question_words": {
+        "max": 39.0,
+        "mean": 14.23,
+        "median": 14.0,
+        "min": 4.0
+      },
+      "questions_per_database": {
+        "max": 124.0,
+        "mean": 69.0,
+        "median": 78.0,
+        "min": 15.0
+      },
+      "sql_chars": {
+        "max": 457.0,
+        "mean": 127.14,
+        "median": 107.0,
+        "min": 25.0
+      },
+      "sql_tokens": {
+        "max": 56.0,
+        "mean": 17.52,
+        "median": 14.0,
+        "min": 4.0
+      },
+      "tables_per_database": {
+        "max": 14.0,
+        "mean": 6.57,
+        "median": 5.0,
+        "min": 2.0
+      }
+    }
+  },
+  "zip_sha256": "00636695dabed6b5f4b8328a16b13e069a2f16591d5efcce57660669c85b121b"
+}

@@ -1,0 +1,17 @@
+# SQL-2 Spider data preparation (design §2). Validated by text2sql.config.DataConfig.
+# zip_sha256 pins the exact official file: downloaded 2026-11-25 from the Google Drive link on
+# https://yale-lily.github.io/spider (206 MB, last modified 2024-09-12). The same hash is published
+# independently by the Hugging Face re-host HAL-9001/spider-databases.
+dataset: spider-1.0
+drive_file_id: 1403EGqzIDoHMdQF4c9Bkyl7dZLZ5Wt6J
+zip_name: spider_data.zip
+zip_sha256: 00636695dabed6b5f4b8328a16b13e069a2f16591d5efcce57660669c85b121b
+licence: CC BY-SA 4.0
+# Design §2: train = train_spider minus ~10 held-out DBs (val); test = Spider dev. train_others
+# (GeoQuery, IMDB, ... from Finegan-Dollak et al.) is not used. The 2024 Spider test set in the zip
+# is not used either (decision B: Spider dev is the test split).
+train_files: [train_spider.json]
+test_file: dev.json
+seed: 1234
+val_target_questions: 450
+gold_timeout_s: 30.0

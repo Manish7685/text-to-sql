@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r4 (2026-11-28):** §11 added: what SQL-2 actually built and measured, including where it departs from §2/§4 (each departure was approved in the session and is listed in §11.9). §1–§10 are unchanged.
+
 **Revision r3 (2026-11-25):** owner decisions A–F incorporated (§2, §10); no other technical change.
 
 **Revision r2 (2026-11-25), checked against PDF §3.1 and §4.2. Every change adds to or clarifies the design; nothing was weakened.**
@@ -189,6 +191,292 @@ DeepSeekMath (Shao et al., 2024: GRPO); Spider (Yu et al., 2018); BIRD (Li et al
 | D | Hugging Face namespace **`Manish1806`** (model repo `Manish1806/<name>` at SQL-6; nothing published before SQL-6 approval) |
 | E | Private GitHub repo **`text-to-sql`** under the authenticated account; initial `main` push after SQL-1 local checks pass; Actions enabled; stays private; no force-push |
 | F | GRPO spike and go/no-go rule in §7 accepted as written. Feasibility is not evidence of reward quality. A failed GRPO spike is recorded and the rule applied before switching to DPO |
+
+## 11. SQL-2: data, evaluation harness, baselines and error analysis (2026-11-25 … 11-28)
+
+Package version at the end of SQL-2: `text2sql` 0.2.5. All numbers below are copied from files in
+`results/sql2/` and `data/`; nothing is estimated.
+
+### 11.1 Data preparation and splits
+
+- **Source:** the official Spider 1.0 zip (Drive file `1403EGqzIDoHMdQF4c9Bkyl7dZLZ5Wt6J`, linked from
+  yale-lily.github.io/spider), pinned by SHA-256 `00636695…c85b121b` in `configs/data.yaml`.
+  Licence CC BY-SA 4.0. The zip and the databases are downloaded by script and never committed.
+- **Manifest:** `data/manifest.json` (config hash `9cdf42542ade`, seed 1234) records every question
+  ID per split, every database's SHA-256, the SHA-256 of `dev.json`, `tables.json` and
+  `train_spider.json`, and the excluded items. `data/stats.json` holds split statistics.
+  Command: `python -m text2sql.data download|extract|prepare`.
+
+| Split | Source | Questions | DBs | easy / medium / hard / extra | Use |
+|---|---|---|---|---|---|
+| train | `train_spider.json` minus val DBs, minus 3 broken gold | 6,514 | 133 | 1,611 / 2,596 / 1,349 / 958 | SFT, RL prompts, few-shot demos |
+| val | 7 held-out train DBs, chosen by seed (target ≈450 questions) | 483 | 7 | 83 / 181 / 111 / 108 | SQL-3/4 selection and tuning |
+| test | Spider dev (`dev.json`) | 1,034 | 20 | 248 / 446 / 174 / 166 | final numbers only |
+
+Val DBs: culture_company, department_store, dorm_1, hr_1, musical, pilot_record,
+tracking_grants_for_research. Whole databases are held out, so no schema crosses a split.
+Excluded (gold fails on its own database): `train_spider-3153` (no such table), `-4513` and `-4514`
+(ORDER BY before INTERSECT). `train_others.json` and the Spider test set are not used (decision B).
+
+### 11.2 Evaluation protocol
+
+- **Evaluator:** the official `taoyds/test-suite-sql-eval` code, vendored byte-identical at
+  commit `e97acc54` in `src/text2sql/eval/spider_official/`, with a thin adapter
+  (`eval/official.py`).
+  - **EM** (exact-set match) is computed by upstream `process_sql` + `Evaluator`.
+  - **EX** uses upstream preprocessing and upstream `result_eq`, but executes through our read-only
+    executor (§4: parse check, `mode=ro`, authorizer, 30 s timeout, 1,000,000-row cap during
+    evaluation). Our executor decodes text as UTF-8 with errors ignored, like upstream.
+- **`value_placeholder`:** upstream's evaluation option is on in the official setting, and all
+  reported test numbers use it. `--no-value-placeholder` exists for SQL-3 validation and SQL-4
+  rewards (owner-approved), and every `metrics.json` records the setting used.
+- **Tokenization:** upstream calls NLTK `word_tokenize`; we pass `preserve_line=True` so no
+  `punkt` download is needed. Both settings give identical tokens on all 11,840 Spider SQL strings
+  (train, others, dev, test; checked 2026-11-25 with NLTK 3.9.2).
+- **EX here is `ex_single_db`:** execution match on the one original Spider database per question.
+  It is **not** official Test Suite Accuracy, which runs each query on many distilled database
+  variants and so catches queries that are right only by coincidence. Test-suite databases were not
+  used, so our EX is an upper bound on test-suite EX. All tables and docs use the name `ex_single_db`.
+- **Why EX is primary:** EM ignores values and penalises correct SQL written in a different but
+  equivalent form. On test, 291 Qwen zero-shot answers (28.1% of questions) are EX-correct but
+  EM-wrong (§11.7).
+- **Gold sanity check:** gold SQL scored as predictions gives EX = EM = 100% on test (1,034, with
+  placeholder), val (483) and train (6,514; both without placeholder). It was repeated on Colab
+  (SQLite 3.45.1) with 100% on test. Files: `results/sql2/gold_check_*.json`.
+- **Denominators:** every rate divides by all questions in the run (n), including questions with no
+  SQL or a failed generation, which count as wrong. Nothing is dropped.
+- **Outcomes (exactly one per item):** correct, wrong_result, empty_result, execution_error,
+  syntax_error, rejected, timeout, no_sql, generation_error.
+- **Statistics:** bootstrap 95% CIs (10,000 resamples) clustered by **database**, because questions
+  on the same database are correlated. Pairwise comparisons use a paired cluster bootstrap CI,
+  an exact McNemar test and Holm correction across the comparisons in each table (code copied
+  from RAG with its tests).
+
+### 11.3 Generation setup (identical for every system)
+
+- **Prompt:** the same template (`prompt_version` recorded per run), with the question's full
+  database schema serialised as `CREATE TABLE` statements. Few-shot runs add 3 fixed train
+  demonstrations (seed 1234, one each of easy/medium/hard, three different databases, so none
+  shares a database with any val or test question). Each demonstration shows only the tables its
+  gold SQL uses (max 1,500 schema characters). `python -m text2sql.generate shots` prints them.
+- **Decoding:** greedy / temperature 0, `max_new_tokens` 256. The SQL is the first fenced ```sql
+  block; if there is no block, the outcome is `no_sql`.
+- **Hugging Face runs:** Colab T4, fp16, with an explicit `GenerationConfig` (do_sample=False,
+  num_beams=1, repetition_penalty=1.0). Transformers 5.22.1 only fills unset fields from the
+  model's defaults, which was checked in its source, so Qwen's sampling defaults were not applied.
+  Model revision `2e1fd397…` (backfilled in `results/sql2/qwen_provenance.json`, because 0.2.0
+  recorded `null`; 0.2.1 resolves and pins the revision before loading).
+- **Runner:** resumable JSONL. Retries are bounded (`max_failed_runs: 3`). Fatal errors (quota,
+  billing risk, auth) stop the run instead of being written as wrong answers.
+
+### 11.4 Baselines, providers and the 200-question subset
+
+| Run (experiment ID) | Model | Where | Questions |
+|---|---|---|---|
+| `base_zero_shot-9e1ee1d9a9` | Qwen/Qwen2.5-Coder-1.5B-Instruct, 0-shot | Colab T4, fp16 | 1,034 |
+| `base_few_shot-ee49648c0b` | same, 3-shot | Colab T4, fp16 | 1,034 |
+| `groq_qwen27b_few_shot-bee4e73a84` | `qwen/qwen3.8-27b`, instruct mode (`reasoning_effort: none`), 3-shot | Groq free plan | 200 |
+| `gemini_pool_few_shot-a267a38106` | **mixed Gemini pool**, 3-shot: answered by `gemini-3.1-flash-lite` 178, `gemini-3.5-flash-lite` 20, failed 2 | Google AI Studio free tier | 200 |
+
+- **Subset:** free-tier daily quotas made 1,034 API calls per model impractical (owner decision
+  2026-11-26). Every API model uses the **same** seeded subset, stratified by difficulty
+  (`subset_seed` 1234; easy 48, medium 86, hard 34, extra 32; all 20 dev databases; ID-list hash
+  `7565f0dcbd736bdd`). The Qwen runs are also reported on those 200 IDs for paired comparisons.
+  **Subset numbers are not full-Spider-dev numbers** and are reported in their own table.
+- **The Gemini result is a mixed-model result.** Decision C named `gemini-3.5-flash-lite`, but its
+  owner-verified free quota is 20 requests/day. To finish the subset in one day (owner decision
+  2026-11-28), each question went to the first pool model with quota left. The answering model is
+  stored on every prediction, and `comparison.md` labels the row as mixed.
+  - Per-model EX on the questions each model answered: 3.5 Flash-Lite 20/20 and 3.1 Flash-Lite 81.5%
+    (145/178). These are different questions, so they are **not comparable**.
+  - A single-model `gemini-3.5-flash-lite` result on all 200 questions does **not** exist.
+- **Two Gemini questions were never attempted** (`dev-1028`, `dev-1030`). The run stopped at
+  198/200, and the owner chose to skip them rather than resume on another day. They are scored as
+  `generation_error`, so n stays 200 and the pool's EX can only be understated, by at most 1 point.
+- **Free-tier rules (₹0 spend):** limits come from official docs or the owner's console, and each
+  model's source is recorded with a `basis` (owner_console, official_docs, assumed,
+  provider_enforced). The application enforces limits below them, with per-model request ledgers,
+  live Groq `x-ratelimit-*` checks and a billing-risk stop. Details:
+  `docs/sql2_free_api_providers.md`.
+  - Groq used 200 requests and 145,001 tokens.
+  - Gemini 3.1 Flash-Lite accepted 200 requests in one day without a quota error, so its real limit
+    is above 200 (the 20/day assumption was too conservative).
+  - Keys are read only from environment variables or Colab Secrets and are never logged or stored.
+  - API outputs are never used as training data, as the provider terms require.
+- **Latency:** Groq's `gen_latency_ms` includes the client's own pacing waits (bug fixed in 0.2.4),
+  so only its p50 (469 ms) approximates call time. The Gemini pool's latencies (0.2.4) time only
+  the provider call: p50 0.94 s, p95 31.7 s. Latency is not compared across systems in SQL-2.
+
+### 11.5 Results (official setting, `value_placeholder` on)
+
+Full test split (n = 1,034):
+
+| System | EX `ex_single_db` (95% CI) | EM | exec errors | empty | no SQL |
+|---|---|---|---|---|---|
+| Qwen-1.5B 0-shot | **63.5** (54.9–72.6) | 36.2 | 17.3 | 8.7 | 0.5 |
+| Qwen-1.5B 3-shot | **64.9** (57.0–73.4) | 50.9 | 15.6 | 7.2 | 0.5 |
+
+3-shot vs 0-shot: +1.4 EX points, 95% CI −1.8 to +4.6, McNemar p = 0.34 (84 vs 98 discordant):
+**not significant**. EM rises 14.7 points: demonstrations change the SQL's form much more than its
+correctness.
+
+Shared subset (n = 200; not comparable to the full-split numbers):
+
+| System | EX (95% CI) | EM | exec errors |
+|---|---|---|---|
+| Qwen-1.5B 0-shot | 67.0 (55.5–79.3) | 42.0 | 16.0 |
+| Qwen-1.5B 3-shot | 63.5 (51.2–77.0) | 52.5 | 13.0 |
+| Groq qwen3.8-27b 3-shot | **82.0** (75.7–89.1) | 68.0 | 0.0 |
+| Gemini pool 3-shot (mixed) | **82.5** (75.9–89.5) | 78.0 | 0.0 |
+
+- Both API systems beat both Qwen-1.5B runs by 15.0 to 19.0 points (all McNemar p < 1e-5,
+  significant after Holm).
+- Groq vs the Gemini pool: +0.5, CI −3.6 to +4.2, p = 1.0, **not significant**.
+- Per-difficulty EX and every paired comparison are in `results/sql2/comparison.md`, with the
+  plot in `ex_by_difficulty.png`.
+
+### 11.6 Error taxonomy
+
+`text2sql.eval.taxonomy` (command `python -m text2sql.eval errors`) labels **every failed item**
+(EX = 0) with **one or more** of 18 categories, using deterministic rules. Inputs:
+
+1. the harness outcome and SQLite's error text;
+2. the official evaluator's per-clause F1, **only when its parser could read the prediction**
+   (it returns all zeros for unparsable SQL, which would otherwise invent clause errors);
+3. a `sqlglot` structural comparison with the gold query: tables, joins, column names outside JOIN
+   keys, aggregates, number of WHERE predicates, GROUP BY columns over every SELECT,
+   ORDER BY/LIMIT, nesting and set operations, and literals. Spider's double-quoted strings are
+   read as values, as SQLite and the official tokenizer read them.
+
+| Category | Rule |
+|---|---|
+| `schema_linking` | umbrella: any of the next four |
+| `unknown_column` | SQLite "no such column" |
+| `unknown_table` | SQLite "no such table" |
+| `column_selection` | official SELECT mismatch (parsed predictions), a column the gold does not use, or a different number of SELECT expressions |
+| `table_selection` | the set of tables read differs from gold |
+| `join` | different number of joins over the same tables, or an ambiguous-column error |
+| `aggregation` | aggregate functions differ, official SELECT differs only in aggregates, or aggregate misuse |
+| `filter` | WHERE present/absent or number-of-conditions mismatch, or official WHERE mismatch |
+| `group_having` | GROUP BY/HAVING present/absent or column mismatch, or official GROUP mismatch |
+| `order_limit` | ORDER BY/LIMIT present/absent mismatch or official ORDER mismatch |
+| `nested_or_set` | nested SELECT or INTERSECT/UNION/EXCEPT mismatch, or official IUEN mismatch |
+| `values_or_literals` | EM = 1 but EX = 0 (EM ignores values), or a literal the gold does not use |
+| `syntax_or_format` | unparsable or rejected SQL |
+| `execution_failure` | any SQLite runtime error or timeout |
+| `empty_result` | no rows where gold returns rows |
+| `generation_failure` | no ```sql block, or the model call failed |
+| `wrong_database` | not applicable: the database is given (always 0) |
+| `other` | failure that no rule explains |
+
+**Manual validation** (`results/sql2/error_analysis_review.md`): four rounds against gold SQL.
+- Rounds 1–3 (14 + 24 + 16 items) found and fixed rule bugs:
+  - double-quoted strings were read as columns;
+  - join keys were counted as wrong columns;
+  - one missing condition fired three labels;
+  - wrong-case literals were missed.
+- Round 4 was **blind** (16 unseen failures, 4 per run): every label matched a real difference;
+  2 were borderline and 1 incomplete. Each bug found has a regression test
+  (`tests/unit/test_taxonomy.py`).
+- Final state: every failure in all four runs has at least one label (`other` = 0).
+
+**Limitations:**
+- Labels describe differences from the gold query, not proof of a semantic error.
+- Some Spider gold queries are themselves debatable (e.g. `dev-0066`, `dev-0897`) but still count
+  against the prediction.
+- Labels overlap, so shares add up to more than 100%.
+- The rules were refined on the same runs they label (mitigated by the blind round).
+
+### 11.7 Error-analysis findings
+
+Counts, with the share **of that run's failures** and the share **of all its questions**:
+
+| Label | Qwen-1.5B 0-shot | Qwen-1.5B 3-shot | Groq qwen3.8-27b | Gemini pool |
+|---|---|---|---|---|
+| failures / questions | 377 / 1,034 | 363 / 1,034 | 36 / 200 | 35 / 200 |
+| `schema_linking` | 312 (83% · 30.2%) | 308 (85% · 29.8%) | 25 (69% · 12.5%) | 21 (60% · 10.5%) |
+| `unknown_column` | 170 (45% · 16.4%) | 153 (42% · 14.8%) | 0 | 0 |
+| `unknown_table` | 3 (1% · 0.3%) | 5 (1% · 0.5%) | 0 | 0 |
+| `column_selection` | 162 (43% · 15.7%) | 191 (53% · 18.5%) | 22 (61% · 11.0%) | 20 (57% · 10.0%) |
+| `table_selection` | 191 (51% · 18.5%) | 184 (51% · 17.8%) | 10 (28% · 5.0%) | 4 (11% · 2.0%) |
+| `join` | 43 (11% · 4.2%) | 47 (13% · 4.5%) | 2 (6% · 1.0%) | 4 (11% · 2.0%) |
+| `aggregation` | 69 (18% · 6.7%) | 70 (19% · 6.8%) | 3 (8% · 1.5%) | 5 (14% · 2.5%) |
+| `filter` | 119 (32% · 11.5%) | 140 (39% · 13.5%) | 9 (25% · 4.5%) | 10 (29% · 5.0%) |
+| `group_having` | 76 (20% · 7.4%) | 64 (18% · 6.2%) | 11 (31% · 5.5%) | 7 (20% · 3.5%) |
+| `order_limit` | 40 (11% · 3.9%) | 34 (9% · 3.3%) | 3 (8% · 1.5%) | 3 (9% · 1.5%) |
+| `nested_or_set` | 94 (25% · 9.1%) | 89 (25% · 8.6%) | 10 (28% · 5.0%) | 9 (26% · 4.5%) |
+| `values_or_literals` | 75 (20% · 7.3%) | 71 (20% · 6.9%) | 12 (33% · 6.0%) | 13 (37% · 6.5%) |
+| `syntax_or_format` | 0 | 0 | 0 | 0 |
+| `execution_failure` | 179 (47% · 17.3%) | 161 (44% · 15.6%) | 0 | 0 |
+| `empty_result` | 48 (13% · 4.6%) | 34 (9% · 3.3%) | 6 (17% · 3.0%) | 8 (23% · 4.0%) |
+| `generation_failure` | 5 (1% · 0.5%) | 5 (1% · 0.5%) | 0 | 2 (6% · 1.0%) |
+| `wrong_database` | 0 | 0 | 0 | 0 |
+| `other` | 0 | 0 | 0 | 0 |
+| EX right, EM wrong (not failures) | 291 (28.1% of questions) | 160 (15.5%) | 35 (17.5%) | 17 (8.5%) |
+
+The two Qwen-1.5B columns are on 1,034 questions; the two API columns are on the 200-question
+subset, so compare the "of all questions" shares across them only with that in mind.
+
+1. **Schema linking dominates for the 1.5B model.** About 30% of all test questions fail with a
+   linking error. 170 of the 179 zero-shot execution errors (95%) and 153 of 161 few-shot ones
+   (95%) are "no such column", typically taking a column from the wrong table
+   (e.g. `Name` from `poker_player` instead of `people`). The API models produce 0 unknown columns.
+2. **The large models fail on semantics, not on the schema:** wrong literal values (12–13
+   failures; case such as `'JetBlue'` vs `'Jetblue'`, which SQLite compares strictly), choosing
+   among plausible columns, GROUP BY keys, and set-operation logic.
+3. **Few-shot demonstrations barely help the 1.5B model** (EX +1.4, not significant), and they
+   leak twice: `dev-0703` and `dev-0771` copy the column `date_formed` from a demonstration's
+   schema, and both are wrong. Leakage was 0 for zero-shot, Groq and the Gemini pool.
+4. **Implication for SQL-3/4 (to test, not a claim):** the largest headroom is schema grounding,
+   i.e. using only columns that exist and joining to the table that owns them. SQL-4's
+   relevant-tables and pruned-columns ablation (§6) measures this directly.
+
+### 11.8 Reproducibility and artifacts
+
+| What | Where |
+|---|---|
+| Raw generations (`predictions.jsonl`), scored items (`items.jsonl`), `meta.json`, `metrics.json`, quota ledgers | Drive `MyDrive/text2sql/sql2/<experiment_id>/` (approved: raw predictions are not committed) |
+| Comparison tables, CIs, paired tests, plot | `results/sql2/comparison.{json,md}`, `ex_by_difficulty.png` |
+| Error analysis + manual validation | `results/sql2/error_analysis.{json,md}`, `error_analysis_review.md` |
+| Gold checks, Qwen provenance, API run notes | `results/sql2/gold_check_*.json`, `qwen_provenance.json`, `api_runs_notes.json` |
+| Configs | `configs/data.yaml`, `configs/sql2_baselines.yaml` |
+| Notebook (generation on Colab) | `notebooks/sql2_baselines.ipynb` + `notebooks/requirements-sql2.txt` |
+
+```bash
+python -m text2sql.eval evaluate --spider-root DIR/spider_data --manifest data/manifest.json --run RUN_DIR
+python -m text2sql.eval compare  --runs RUN_DIR... --out results/sql2
+python -m text2sql.eval errors   --spider-root DIR/spider_data --manifest data/manifest.json --runs RUN_DIR... --out results/sql2
+```
+
+**Reproduction check (2026-11-28):** all four runs were re-scored from their `predictions.jsonl` on
+the laptop (SQLite 3.53.1). Results:
+
+- `error_analysis.json` regenerated from the stored items is identical.
+- 1,034/1,034, 200/200 and 200/200 items reproduced identically, and EX, EM and the CIs are
+  identical for all four runs.
+- **One item differs** in the 3-shot Qwen run. `dev-0227` is an execution error ("no such column")
+  under Colab's SQLite 3.45.1 but executes (wrong result) under 3.53.1. Its query references an
+  outer column inside a subquery's GROUP BY. Its EX is 0 either way, so only the outcome breakdown
+  moves (execution_error 161 → 160, wrong_result 163 → 164).
+- The committed results keep the stored scores. The Qwen runs were scored on Colab. The API runs
+  were most likely scored on the laptop: their execution latencies show the 16 ms Windows timer
+  step, but the scoring machine was not recorded then.
+- From 0.2.5, `metrics.json` records `scoring_env` (SQLite, Python, platform), and execution
+  latency uses `perf_counter` (`time.monotonic` has 16 ms resolution on Windows). Execution
+  latencies in the stored API runs are therefore coarse; they are not used for any claim.
+- A scan of the API runs found no prediction with the `dev-0227` construct (one standard correlated
+  `NOT EXISTS`). The API runs were not re-scored under 3.45.1.
+
+### 11.9 Departures from §2/§4 (all approved during SQL-2)
+
+| Design said | SQL-2 did | Why |
+|---|---|---|
+| val ≈ 10 DBs / ≈450 q | 7 DBs / 483 q | seeded whole-DB selection until the question target was met |
+| EX with own multiset compare and float tolerance | upstream `result_eq` through our executor | comparable to published Spider numbers |
+| Raw outputs under `results/` | raw on Drive, aggregates committed | size; tables regenerate from Drive |
+| Gemini few-shot on 1,034 q (`gemini-3.5-flash-lite`) | 200-q subset, mixed pool (3.1 FL 178 / 3.5 FL 20) | free-tier quota (20/day for 3.5 FL); labelled mixed everywhere |
+| Gemini as the only external reference | plus Groq `qwen/qwen3.8-27b` | owner decision: a second free reference, same subset and prompt |
+| Taxonomy: 7 coarse classes | 18 multi-label categories | needed to explain wrong results, not just crashes |
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 

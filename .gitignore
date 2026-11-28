@@ -37,6 +37,12 @@ results/spike/*
 results/spike/*/*
 !results/spike/*/*.json
 !results/spike/*/pip-freeze.txt
+# SQL-2: aggregate results only (full per-question predictions stay on Drive; owner decision)
+!results/sql2/
+results/sql2/*
+!results/sql2/*.json
+!results/sql2/*.md
+!results/sql2/*.png
 
 # Editors / OS
 .vscode/

@@ -9,17 +9,23 @@ import random
 import sys
 from datetime import UTC, datetime
 
-from pydantic import SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Environment settings. Secrets are SecretStr, so they never appear in repr or logs."""
 
-    model_config = SettingsConfigDict(env_prefix="T2S_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="T2S_", env_file=".env", extra="ignore", populate_by_name=True
+    )
 
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
+    # Groq's conventional name, as stored in Colab Secrets (owner decision 2026-11-26).
+    groq_api_key: SecretStr | None = Field(
+        None, validation_alias=AliasChoices("GROQ_API_KEY", "groq_api_key")
+    )
     hf_namespace: str = "Manish1806"
 
     @property

@@ -1,0 +1,19 @@
+{
+  "colab": {
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "python": "3.13.16",
+    "sqlite": "3.45.1",
+    "text2sql": "0.2.0",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.22.1"
+  },
+  "decoding_check": "Transformers 5.22.1 _prepare_generation_config fills only None fields from the model's generation_config ('Only update values that are None'); do_sample=False, num_beams=1, repetition_penalty=1.0 were set explicitly, so Qwen's defaults (do_sample=true, temperature 0.7, top_p 0.8, top_k 20, repetition_penalty 1.1) were not applied; the 'flags may be ignored' warning refers to temperature/top_p/top_k, which greedy decoding ignores.",
+  "evidence": "meta.json has model_revision=null (text2sql 0.2.0 read config._commit_hash, which Transformers 5 no longer sets; fixed in 0.2.1, which resolves and pins the commit before loading). The runs loaded branch 'main' on 2026-11-27; Hugging Face API (checked 2026-11-27) reports main = 2e1fd397... with lastModified 2025-01-12T02:05:01Z, i.e. unchanged since long before the runs.",
+  "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "model_revision_backfilled": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+  "runs": [
+    "base_zero_shot-9e1ee1d9a9",
+    "base_few_shot-ee49648c0b"
+  ]
+}

@@ -1,5 +1,6 @@
 # Run once: `python -m uv run pre-commit install`. Everything: `python -m uv run pre-commit run --all-files`.
-exclude: ^docs/design/.*$
+# Design docs keep their own formatting; the vendored Spider evaluator keeps upstream bytes.
+exclude: ^(docs/design/.*|src/text2sql/eval/spider_official/.*)$
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

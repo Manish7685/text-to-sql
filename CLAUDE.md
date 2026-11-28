@@ -16,7 +16,13 @@ design doc). Status lives in the workspace `EXECUTION_TRACKER.md`, one level up 
 | Pre-commit | `python -m uv run pre-commit run --all-files` |
 | Colab wheel | `python -m uv build` → upload `dist/*.whl` + `configs/spike.yaml` to `MyDrive/text2sql/install/` |
 | Spike (Colab) | `notebooks/sql1_setup_and_spike.ipynb` (`python -m text2sql.spike.runner all|resume1|resume2|decide`) |
-| Eval / API / UI | added at SQL-2 / SQL-5 |
+| Spider data | `python -m text2sql.data download|extract|prepare --config configs/data.yaml --raw data/raw --work DIR --out DIR` |
+| Gold check | `python -m text2sql.eval gold-check --spider-root DIR/spider_data --manifest data/manifest.json --split test` |
+| Generate (Colab) | `python -m text2sql.generate limits|shots|preflight|run --config configs/sql2_baselines.yaml --spider-root ... --manifest data/manifest.json --baseline NAME --out DRIVE` |
+| Score / compare | `python -m text2sql.eval evaluate --spider-root ... --manifest ... --run RUN_DIR` · `python -m text2sql.eval compare --runs RUN_DIR... --out results/sql2` |
+| Error analysis | `python -m text2sql.eval errors --spider-root ... --manifest data/manifest.json --runs RUN_DIR... --out results/sql2` (needs scored runs) |
+| SQL-2 notebook | `notebooks/sql2_baselines.ipynb` (upload wheel + `configs/*.yaml` + `data/manifest.json` + `notebooks/requirements-sql2.txt` to `MyDrive/text2sql/install/`) |
+| API / UI | added at SQL-5 |
 
 ## Rules specific to this repo
 
@@ -25,4 +31,8 @@ design doc). Status lives in the workspace `EXECUTION_TRACKER.md`, one level up 
 - Every stage writes to `<root>/<stage>/<config_hash>/` and skips itself when `DONE.json` exists.
 - `text2sql.sql.executor` is security-critical: any change needs the hostile-input tests to pass.
 - Never log or commit `T2S_GEMINI_API_KEY`; `Settings.gemini_api_key` is a `SecretStr`.
+- Free APIs only, zero spend: limits verified from official docs/consoles live in
+  `configs/sql2_baselines.yaml` and `docs/sql2_free_api_providers.md`; never raise an
+  application limit above them, never use API outputs as training data.
+- `src/text2sql/eval/spider_official/` is vendored upstream code: keep it byte-identical.
 - Commits use the repo-local no-reply identity, no co-author trailers. Ask before pushing.
