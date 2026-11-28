@@ -367,4 +367,4 @@ def to_markdown(runs: dict[str, dict[str, Any]], subset_note: str | None = None)
                 "</details>",
                 "",
             ]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines).rstrip("\n") + "\n"  # exactly one trailing newline

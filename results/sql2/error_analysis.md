@@ -1164,4 +1164,3 @@ CREATE TABLE singer (
 ## Representative examples: groq_qwen27b_few_shot-bee4e73a84 and gemini_pool_few_shot-a267a38106
 
 Per-question examples for the external API runs (Groq, Gemini) are not published; only their aggregate labels and counts are shared.
-
