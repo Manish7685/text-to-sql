@@ -53,12 +53,20 @@ def load_run(run_dir: Path) -> Run:
     )
 
 
+def _model_name(meta: RunMeta) -> str:
+    """Base model ID, plus the merged adapter's checkpoint for fine-tuned runs (SQL-3)."""
+    adapter = meta.generation.get("adapter")
+    if not adapter:
+        return meta.model_id
+    return f"{meta.model_id} + LoRA {str(adapter['path']).rstrip('/').rsplit('/', 1)[-1]}"
+
+
 def _row(run: Run, items: list[ItemResult], n_resamples: int) -> dict[str, Any]:
     m = summarize(items, n_resamples=n_resamples)
     b, d = m["benchmark"], m["diagnostics"]
     return {
         "run": run.name,
-        "model": run.meta.model_id,
+        "model": _model_name(run.meta),
         "prompt_version": run.meta.prompt_version,
         "n": m["n_examples"],
         "ex_single_db": b["ex_single_db"],
@@ -177,8 +185,10 @@ def to_markdown(report: dict[str, Any]) -> str:
             )
         return lines
 
+    tuned = any(" + LoRA " in r["model"] for r in report["full_split"])
+    title = "SQL-3 SFT comparison" if tuned else "SQL-2 baseline comparison"
     lines = [
-        f"# SQL-2 baseline comparison ({report['split']} split)",
+        f"# {title} ({report['split']} split)",
         "",
         report["metric_note"],
         f"Evaluator `value_placeholder`: {report['value_placeholder']}.",
@@ -240,7 +250,10 @@ def plot(report: dict[str, Any], path: Path) -> None:
         ax.set_ylabel("EX single-DB (%)")
         ax.set_ylim(0, 100)
         ax.set_title(f"{title} ({report['split']})")
-        ax.legend(fontsize=7)
+        if len(rows) > 4:  # too many to fit inside without covering bars
+            ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2)
+        else:
+            ax.legend(fontsize=7)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)

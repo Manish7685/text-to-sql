@@ -22,6 +22,9 @@ design doc). Status lives in the workspace `EXECUTION_TRACKER.md`, one level up 
 | Score / compare | `python -m text2sql.eval evaluate --spider-root ... --manifest ... --run RUN_DIR` · `python -m text2sql.eval compare --runs RUN_DIR... --out results/sql2` |
 | Error analysis | `python -m text2sql.eval errors --spider-root ... --manifest data/manifest.json --runs RUN_DIR... --out results/sql2` (needs scored runs) |
 | SQL-2 notebook | `notebooks/sql2_baselines.ipynb` (upload wheel + `configs/*.yaml` + `data/manifest.json` + `notebooks/requirements-sql2.txt` to `MyDrive/text2sql/install/`) |
+| SFT (Colab) | `notebooks/sql3_sft.ipynb`: `python -m text2sql.train.sft prepare|train --config configs/sql3_sft.yaml --root DRIVE [--interrupt-at-step 350]` (upload wheel 0.3.x + `configs/sql3_*.yaml` + `data.yaml` + `manifest.json` + `notebooks/requirements-sql3.txt` to `MyDrive/text2sql/install/`) |
+| SFT eval (Colab) | `python -m text2sql.generate run --config configs/sql3_eval.yaml ... --baseline sft_zero_shot --split val|test --adapter sql3/<hash>/checkpoints/checkpoint-N` |
+| SFT selection | `python -m text2sql.train report --stage DRIVE/sql3/<hash> --val-runs RUN... --base-val RUN --out results/sql3` |
 | API / UI | added at SQL-5 |
 
 ## Rules specific to this repo

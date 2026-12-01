@@ -6,10 +6,32 @@ infeasible on a free T4, labelled as such), served as a quantized GGUF model beh
 SQLite executor.
 
 **Status: SQL-1 (design, scaffold, GRPO feasibility spike) done. SQL-2 (Spider data, evaluation
-harness, baselines, error analysis) done, pending the end-of-milestone review. No fine-tuned model
-yet: SFT starts at SQL-3.**
+harness, baselines, error analysis) done. SQL-3 (QLoRA SFT) done, pending the end-of-milestone review.
+GRPO has not been run yet (SQL-4).**
 
-Design: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md) (§11 = SQL-2 in full).
+Design: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md) (§11 = SQL-2, §12 = SQL-3).
+
+## SQL-3: QLoRA supervised fine-tuning
+
+Qwen2.5-Coder-1.5B, 4-bit QLoRA (r=16) on 6,514 Spider train questions, 816 steps on a free Colab T4
+(peak reserved memory 1.99 GiB). The checkpoint was chosen on held-out databases (val) by a rule
+fixed before training, and test was run once. Spider dev, full split (n = 1,034), same metrics as below:
+
+| System | EX (95% CI) | EM |
+|---|---|---|
+| Base, 0-shot | 63.5 (54.9–72.6) | 36.2 |
+| Base, 3-shot | 64.9 (57.0–73.4) | 50.9 |
+| **SFT (0-shot)** | **74.1** (65.9–83.2) | **68.8** |
+
+- SFT vs base 0-shot: **+10.5** EX points (paired 95% CI 6.9 to 14.7), significant after Holm.
+- Schema-linking failures fell from 312 to 191 questions; wrong-literal failures did not (75 → 85), and
+  extra-hard questions barely changed (72 → 76 of 166).
+- On the 200-question subset SFT scores 76.0, below Groq (82.0) and the mixed Gemini pool (82.5). Those
+  gaps are not significant at n = 200, which does not show the systems are equal.
+- One training seed. The interrupt-and-resume test passed (killed at step 350, resumed from 306).
+
+Details: [`comparison.md`](results/sql3/comparison.md), [`val_selection.md`](results/sql3/val_selection.md),
+[`error_analysis.md`](results/sql3/error_analysis.md), [`resume_check.json`](results/sql3/resume_check.json).
 
 ## SQL-2 baselines (untrained models)
 

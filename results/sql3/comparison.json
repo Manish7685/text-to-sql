@@ -1,0 +1,1565 @@
+{
+  "full_split": [
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.7782,
+          "ex": 0.8347,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.1084,
+          "ex": 0.4337,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.2414,
+          "ex": 0.5,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.2713,
+          "ex": 0.6525,
+          "n": 446
+        }
+      },
+      "em": 0.3617,
+      "em_ci95": [
+        0.2995983935742972,
+        0.4282765737874097
+      ],
+      "empty_result_rate": 0.087,
+      "ex_ci95": [
+        0.5489021956087824,
+        0.7257751937984496
+      ],
+      "ex_single_db": 0.6354,
+      "exec_latency_ms": {
+        "max": 1783.108,
+        "mean": 10.646,
+        "p50": 0.761,
+        "p95": 1.848
+      },
+      "execution_error_rate": 0.1731,
+      "execution_success_rate": 0.8221,
+      "gen_latency_ms": {
+        "max": 1264.106,
+        "mean": 362.964,
+        "p50": 318.386,
+        "p95": 722.252
+      },
+      "generation_error_rate": 0.0,
+      "invalid_sql_rate": 0.0,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "n": 1034,
+      "no_sql_rate": 0.0048,
+      "outcomes": {
+        "correct": 657,
+        "empty_result": 48,
+        "execution_error": 179,
+        "generation_error": 0,
+        "no_sql": 5,
+        "rejected": 0,
+        "syntax_error": 0,
+        "timeout": 0,
+        "wrong_result": 145
+      },
+      "per_database": {
+        "battle_death": {
+          "em": 0.375,
+          "ex": 0.5,
+          "n": 16
+        },
+        "car_1": {
+          "em": 0.2391,
+          "ex": 0.4348,
+          "n": 92
+        },
+        "concert_singer": {
+          "em": 0.3778,
+          "ex": 0.6444,
+          "n": 45
+        },
+        "course_teach": {
+          "em": 0.4667,
+          "ex": 0.5667,
+          "n": 30
+        },
+        "cre_Doc_Template_Mgt": {
+          "em": 0.2857,
+          "ex": 0.7024,
+          "n": 84
+        },
+        "dog_kennels": {
+          "em": 0.3537,
+          "ex": 0.5732,
+          "n": 82
+        },
+        "employee_hire_evaluation": {
+          "em": 0.4737,
+          "ex": 0.8421,
+          "n": 38
+        },
+        "flight_2": {
+          "em": 0.425,
+          "ex": 0.8875,
+          "n": 80
+        },
+        "museum_visit": {
+          "em": 0.5,
+          "ex": 0.8333,
+          "n": 18
+        },
+        "network_1": {
+          "em": 0.3393,
+          "ex": 0.8036,
+          "n": 56
+        },
+        "orchestra": {
+          "em": 0.5,
+          "ex": 0.8,
+          "n": 40
+        },
+        "pets_1": {
+          "em": 0.3095,
+          "ex": 0.5952,
+          "n": 42
+        },
+        "poker_player": {
+          "em": 0.625,
+          "ex": 0.675,
+          "n": 40
+        },
+        "real_estate_properties": {
+          "em": 0.0,
+          "ex": 0.25,
+          "n": 4
+        },
+        "singer": {
+          "em": 0.5,
+          "ex": 0.8333,
+          "n": 30
+        },
+        "student_transcripts_tracking": {
+          "em": 0.3846,
+          "ex": 0.6154,
+          "n": 78
+        },
+        "tvshow": {
+          "em": 0.5323,
+          "ex": 0.7097,
+          "n": 62
+        },
+        "voter_1": {
+          "em": 0.4,
+          "ex": 0.7333,
+          "n": 15
+        },
+        "world_1": {
+          "em": 0.1417,
+          "ex": 0.3417,
+          "n": 120
+        },
+        "wta_1": {
+          "em": 0.371,
+          "ex": 0.6452,
+          "n": 62
+        }
+      },
+      "prompt_version": "p-0shot-fe5478df10",
+      "run": "base_zero_shot-0743a346eb",
+      "timeout_rate": 0.0,
+      "valid_sql_rate": 0.9952
+    },
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.8347,
+          "ex": 0.8306,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.1988,
+          "ex": 0.3735,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.3908,
+          "ex": 0.5517,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.4888,
+          "ex": 0.6883,
+          "n": 446
+        }
+      },
+      "em": 0.5087,
+      "em_ci95": [
+        0.4472049689440994,
+        0.5882990249187432
+      ],
+      "empty_result_rate": 0.0716,
+      "ex_ci95": [
+        0.570267131242741,
+        0.7344461305007587
+      ],
+      "ex_single_db": 0.6489,
+      "exec_latency_ms": {
+        "max": 1143.476,
+        "mean": 9.651,
+        "p50": 0.814,
+        "p95": 2.316
+      },
+      "execution_error_rate": 0.1557,
+      "execution_success_rate": 0.8395,
+      "gen_latency_ms": {
+        "max": 1037.303,
+        "mean": 373.822,
+        "p50": 350.768,
+        "p95": 658.426
+      },
+      "generation_error_rate": 0.0,
+      "invalid_sql_rate": 0.0,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "n": 1034,
+      "no_sql_rate": 0.0048,
+      "outcomes": {
+        "correct": 671,
+        "empty_result": 34,
+        "execution_error": 161,
+        "generation_error": 0,
+        "no_sql": 5,
+        "rejected": 0,
+        "syntax_error": 0,
+        "timeout": 0,
+        "wrong_result": 163
+      },
+      "per_database": {
+        "battle_death": {
+          "em": 0.5,
+          "ex": 0.5,
+          "n": 16
+        },
+        "car_1": {
+          "em": 0.3043,
+          "ex": 0.4239,
+          "n": 92
+        },
+        "concert_singer": {
+          "em": 0.5778,
+          "ex": 0.8,
+          "n": 45
+        },
+        "course_teach": {
+          "em": 0.6333,
+          "ex": 0.7,
+          "n": 30
+        },
+        "cre_Doc_Template_Mgt": {
+          "em": 0.5119,
+          "ex": 0.6786,
+          "n": 84
+        },
+        "dog_kennels": {
+          "em": 0.4756,
+          "ex": 0.622,
+          "n": 82
+        },
+        "employee_hire_evaluation": {
+          "em": 0.7368,
+          "ex": 0.8684,
+          "n": 38
+        },
+        "flight_2": {
+          "em": 0.3875,
+          "ex": 0.775,
+          "n": 80
+        },
+        "museum_visit": {
+          "em": 0.6111,
+          "ex": 0.8889,
+          "n": 18
+        },
+        "network_1": {
+          "em": 0.4107,
+          "ex": 0.6964,
+          "n": 56
+        },
+        "orchestra": {
+          "em": 0.8,
+          "ex": 0.925,
+          "n": 40
+        },
+        "pets_1": {
+          "em": 0.5,
+          "ex": 0.6429,
+          "n": 42
+        },
+        "poker_player": {
+          "em": 0.65,
+          "ex": 0.675,
+          "n": 40
+        },
+        "real_estate_properties": {
+          "em": 0.25,
+          "ex": 0.5,
+          "n": 4
+        },
+        "singer": {
+          "em": 0.8667,
+          "ex": 0.9,
+          "n": 30
+        },
+        "student_transcripts_tracking": {
+          "em": 0.4487,
+          "ex": 0.5897,
+          "n": 78
+        },
+        "tvshow": {
+          "em": 0.6774,
+          "ex": 0.7097,
+          "n": 62
+        },
+        "voter_1": {
+          "em": 0.6667,
+          "ex": 0.7333,
+          "n": 15
+        },
+        "world_1": {
+          "em": 0.3583,
+          "ex": 0.3833,
+          "n": 120
+        },
+        "wta_1": {
+          "em": 0.5484,
+          "ex": 0.6774,
+          "n": 62
+        }
+      },
+      "prompt_version": "p-3shot-e8f4230a01",
+      "run": "base_few_shot-ee49648c0b",
+      "timeout_rate": 0.0,
+      "valid_sql_rate": 0.9952
+    },
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.9032,
+          "ex": 0.9113,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.3976,
+          "ex": 0.4578,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.5517,
+          "ex": 0.6609,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.7287,
+          "ex": 0.7825,
+          "n": 446
+        }
+      },
+      "em": 0.6876,
+      "em_ci95": [
+        0.6132879045996593,
+        0.7743142144638404
+      ],
+      "empty_result_rate": 0.0764,
+      "ex_ci95": [
+        0.6588628762541806,
+        0.8322496749024707
+      ],
+      "ex_single_db": 0.7408,
+      "exec_latency_ms": {
+        "max": 599.954,
+        "mean": 5.543,
+        "p50": 0.907,
+        "p95": 2.121
+      },
+      "execution_error_rate": 0.0812,
+      "execution_success_rate": 0.9188,
+      "gen_latency_ms": {
+        "max": 957.731,
+        "mean": 318.157,
+        "p50": 290.552,
+        "p95": 604.506
+      },
+      "generation_error_rate": 0.0,
+      "invalid_sql_rate": 0.0,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA checkpoint-816",
+      "n": 1034,
+      "no_sql_rate": 0.0,
+      "outcomes": {
+        "correct": 766,
+        "empty_result": 40,
+        "execution_error": 84,
+        "generation_error": 0,
+        "no_sql": 0,
+        "rejected": 0,
+        "syntax_error": 0,
+        "timeout": 0,
+        "wrong_result": 144
+      },
+      "per_database": {
+        "battle_death": {
+          "em": 0.625,
+          "ex": 0.6875,
+          "n": 16
+        },
+        "car_1": {
+          "em": 0.4457,
+          "ex": 0.4783,
+          "n": 92
+        },
+        "concert_singer": {
+          "em": 0.8222,
+          "ex": 0.9333,
+          "n": 45
+        },
+        "course_teach": {
+          "em": 0.8333,
+          "ex": 0.9,
+          "n": 30
+        },
+        "cre_Doc_Template_Mgt": {
+          "em": 0.7857,
+          "ex": 0.7976,
+          "n": 84
+        },
+        "dog_kennels": {
+          "em": 0.6341,
+          "ex": 0.7073,
+          "n": 82
+        },
+        "employee_hire_evaluation": {
+          "em": 0.8947,
+          "ex": 0.9474,
+          "n": 38
+        },
+        "flight_2": {
+          "em": 0.6625,
+          "ex": 0.925,
+          "n": 80
+        },
+        "museum_visit": {
+          "em": 0.8333,
+          "ex": 0.8889,
+          "n": 18
+        },
+        "network_1": {
+          "em": 0.75,
+          "ex": 0.7857,
+          "n": 56
+        },
+        "orchestra": {
+          "em": 0.85,
+          "ex": 0.875,
+          "n": 40
+        },
+        "pets_1": {
+          "em": 0.5714,
+          "ex": 0.6905,
+          "n": 42
+        },
+        "poker_player": {
+          "em": 0.95,
+          "ex": 0.925,
+          "n": 40
+        },
+        "real_estate_properties": {
+          "em": 0.25,
+          "ex": 0.5,
+          "n": 4
+        },
+        "singer": {
+          "em": 0.9333,
+          "ex": 0.9667,
+          "n": 30
+        },
+        "student_transcripts_tracking": {
+          "em": 0.6667,
+          "ex": 0.6667,
+          "n": 78
+        },
+        "tvshow": {
+          "em": 0.871,
+          "ex": 0.8226,
+          "n": 62
+        },
+        "voter_1": {
+          "em": 0.8667,
+          "ex": 1.0,
+          "n": 15
+        },
+        "world_1": {
+          "em": 0.475,
+          "ex": 0.4917,
+          "n": 120
+        },
+        "wta_1": {
+          "em": 0.5645,
+          "ex": 0.6129,
+          "n": 62
+        }
+      },
+      "prompt_version": "p-0shot-fe5478df10",
+      "run": "sft_zero_shot-9b5596c524",
+      "timeout_rate": 0.0,
+      "valid_sql_rate": 1.0
+    }
+  ],
+  "full_split_paired": [
+    {
+      "a": "base_zero_shot-0743a346eb",
+      "a_only": 84.0,
+      "b": "base_few_shot-ee49648c0b",
+      "b_only": 98.0,
+      "ci95": [
+        -0.01774622892635315,
+        0.046365914786967416
+      ],
+      "ex_diff_b_minus_a": 0.013539651837524178,
+      "holm_significant": false,
+      "mcnemar_p": 0.3352518457931316
+    },
+    {
+      "a": "base_zero_shot-0743a346eb",
+      "a_only": 56.0,
+      "b": "sft_zero_shot-9b5596c524",
+      "b_only": 165.0,
+      "ci95": [
+        0.06890611541774333,
+        0.1466535433070866
+      ],
+      "ex_diff_b_minus_a": 0.10541586073500966,
+      "holm_significant": true,
+      "mcnemar_p": 1.1652995877341787e-13
+    },
+    {
+      "a": "base_few_shot-ee49648c0b",
+      "a_only": 58.0,
+      "b": "sft_zero_shot-9b5596c524",
+      "b_only": 153.0,
+      "ci95": [
+        0.0599803343166175,
+        0.12103004291845494
+      ],
+      "ex_diff_b_minus_a": 0.09187620889748549,
+      "holm_significant": true,
+      "mcnemar_p": 4.578212263424403e-11
+    }
+  ],
+  "metric_note": "ex_single_db = official single-database execution match on the original Spider databases (not Test Suite Accuracy); em = official exact-set match.",
+  "split": "test",
+  "subset": {
+    "label": "seeded difficulty-stratified subset of 200 questions (NOT the full Spider dev benchmark)",
+    "n": 200,
+    "paired": [
+      {
+        "a": "base_zero_shot-0743a346eb",
+        "a_only": 17.0,
+        "b": "base_few_shot-ee49648c0b",
+        "b_only": 10.0,
+        "ci95": [
+          -0.06862745098039216,
+          0.0
+        ],
+        "ex_diff_b_minus_a": -0.035,
+        "holm_significant": false,
+        "mcnemar_p": 0.24778856337070465
+      },
+      {
+        "a": "base_zero_shot-0743a346eb",
+        "a_only": 6.0,
+        "b": "sft_zero_shot-9b5596c524",
+        "b_only": 24.0,
+        "ci95": [
+          0.04081632653061224,
+          0.13861386138613863
+        ],
+        "ex_diff_b_minus_a": 0.09,
+        "holm_significant": true,
+        "mcnemar_p": 0.001430906355381012
+      },
+      {
+        "a": "base_zero_shot-0743a346eb",
+        "a_only": 7.0,
+        "b": "groq_qwen27b_few_shot-bee4e73a84",
+        "b_only": 37.0,
+        "ci95": [
+          0.07096774193548387,
+          0.2383177570093458
+        ],
+        "ex_diff_b_minus_a": 0.15,
+        "holm_significant": true,
+        "mcnemar_p": 5.299581744111492e-06
+      },
+      {
+        "a": "base_zero_shot-0743a346eb",
+        "a_only": 8.0,
+        "b": "gemini_pool_few_shot-a267a38106",
+        "b_only": 39.0,
+        "ci95": [
+          0.0684931506849315,
+          0.24489795918367346
+        ],
+        "ex_diff_b_minus_a": 0.155,
+        "holm_significant": true,
+        "mcnemar_p": 5.539621596994948e-06
+      },
+      {
+        "a": "base_few_shot-ee49648c0b",
+        "a_only": 7.0,
+        "b": "sft_zero_shot-9b5596c524",
+        "b_only": 32.0,
+        "ci95": [
+          0.06190476190476191,
+          0.18446601941747573
+        ],
+        "ex_diff_b_minus_a": 0.125,
+        "holm_significant": true,
+        "mcnemar_p": 7.025478407740593e-05
+      },
+      {
+        "a": "base_few_shot-ee49648c0b",
+        "a_only": 2.0,
+        "b": "groq_qwen27b_few_shot-bee4e73a84",
+        "b_only": 39.0,
+        "ci95": [
+          0.09871244635193133,
+          0.27722772277227725
+        ],
+        "ex_diff_b_minus_a": 0.185,
+        "holm_significant": true,
+        "mcnemar_p": 7.839844329282641e-10
+      },
+      {
+        "a": "base_few_shot-ee49648c0b",
+        "a_only": 6.0,
+        "b": "gemini_pool_few_shot-a267a38106",
+        "b_only": 44.0,
+        "ci95": [
+          0.10588235294117647,
+          0.2785388127853881
+        ],
+        "ex_diff_b_minus_a": 0.19,
+        "holm_significant": true,
+        "mcnemar_p": 3.243740565039843e-08
+      },
+      {
+        "a": "sft_zero_shot-9b5596c524",
+        "a_only": 11.0,
+        "b": "groq_qwen27b_few_shot-bee4e73a84",
+        "b_only": 23.0,
+        "ci95": [
+          0.0,
+          0.12206572769953052
+        ],
+        "ex_diff_b_minus_a": 0.06,
+        "holm_significant": false,
+        "mcnemar_p": 0.05761267291381955
+      },
+      {
+        "a": "sft_zero_shot-9b5596c524",
+        "a_only": 10.0,
+        "b": "gemini_pool_few_shot-a267a38106",
+        "b_only": 23.0,
+        "ci95": [
+          0.0,
+          0.12745098039215685
+        ],
+        "ex_diff_b_minus_a": 0.065,
+        "holm_significant": false,
+        "mcnemar_p": 0.03508203336969018
+      },
+      {
+        "a": "groq_qwen27b_few_shot-bee4e73a84",
+        "a_only": 11.0,
+        "b": "gemini_pool_few_shot-a267a38106",
+        "b_only": 12.0,
+        "ci95": [
+          -0.035555555555555556,
+          0.04186046511627907
+        ],
+        "ex_diff_b_minus_a": 0.005,
+        "holm_significant": false,
+        "mcnemar_p": 1.0
+      }
+    ],
+    "rows": [
+      {
+        "answered_by": null,
+        "by_difficulty": {
+          "easy": {
+            "em": 0.7292,
+            "ex": 0.75,
+            "n": 48
+          },
+          "extra": {
+            "em": 0.1875,
+            "ex": 0.375,
+            "n": 32
+          },
+          "hard": {
+            "em": 0.3824,
+            "ex": 0.5882,
+            "n": 34
+          },
+          "medium": {
+            "em": 0.3488,
+            "ex": 0.7674,
+            "n": 86
+          }
+        },
+        "em": 0.42,
+        "em_ci95": [
+          0.33204633204633205,
+          0.5194805194805194
+        ],
+        "empty_result_rate": 0.07,
+        "ex_ci95": [
+          0.555045871559633,
+          0.7932960893854749
+        ],
+        "ex_single_db": 0.67,
+        "exec_latency_ms": {
+          "max": 623.162,
+          "mean": 9.96,
+          "p50": 0.739,
+          "p95": 1.662
+        },
+        "execution_error_rate": 0.16,
+        "execution_success_rate": 0.84,
+        "gen_latency_ms": {
+          "max": 1264.106,
+          "mean": 354.254,
+          "p50": 311.572,
+          "p95": 722.252
+        },
+        "generation_error_rate": 0.0,
+        "invalid_sql_rate": 0.0,
+        "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+        "n": 200,
+        "no_sql_rate": 0.0,
+        "outcomes": {
+          "correct": 134,
+          "empty_result": 7,
+          "execution_error": 32,
+          "generation_error": 0,
+          "no_sql": 0,
+          "rejected": 0,
+          "syntax_error": 0,
+          "timeout": 0,
+          "wrong_result": 27
+        },
+        "per_database": {
+          "battle_death": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "car_1": {
+            "em": 0.2857,
+            "ex": 0.4286,
+            "n": 21
+          },
+          "concert_singer": {
+            "em": 0.5714,
+            "ex": 0.7143,
+            "n": 7
+          },
+          "course_teach": {
+            "em": 0.8571,
+            "ex": 0.8571,
+            "n": 7
+          },
+          "cre_Doc_Template_Mgt": {
+            "em": 0.2,
+            "ex": 0.7,
+            "n": 10
+          },
+          "dog_kennels": {
+            "em": 0.3889,
+            "ex": 0.6111,
+            "n": 18
+          },
+          "employee_hire_evaluation": {
+            "em": 0.5714,
+            "ex": 0.8571,
+            "n": 7
+          },
+          "flight_2": {
+            "em": 0.4211,
+            "ex": 0.8947,
+            "n": 19
+          },
+          "museum_visit": {
+            "em": 0.25,
+            "ex": 0.75,
+            "n": 4
+          },
+          "network_1": {
+            "em": 0.2857,
+            "ex": 0.7143,
+            "n": 7
+          },
+          "orchestra": {
+            "em": 0.6,
+            "ex": 1.0,
+            "n": 5
+          },
+          "pets_1": {
+            "em": 0.4615,
+            "ex": 0.8462,
+            "n": 13
+          },
+          "poker_player": {
+            "em": 0.75,
+            "ex": 0.75,
+            "n": 8
+          },
+          "real_estate_properties": {
+            "em": 0.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "singer": {
+            "em": 0.5455,
+            "ex": 0.9091,
+            "n": 11
+          },
+          "student_transcripts_tracking": {
+            "em": 0.375,
+            "ex": 0.5,
+            "n": 16
+          },
+          "tvshow": {
+            "em": 0.6667,
+            "ex": 0.8,
+            "n": 15
+          },
+          "voter_1": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 2
+          },
+          "world_1": {
+            "em": 0.1053,
+            "ex": 0.2105,
+            "n": 19
+          },
+          "wta_1": {
+            "em": 0.2222,
+            "ex": 0.5556,
+            "n": 9
+          }
+        },
+        "prompt_version": "p-0shot-fe5478df10",
+        "run": "base_zero_shot-0743a346eb",
+        "timeout_rate": 0.0,
+        "valid_sql_rate": 1.0
+      },
+      {
+        "answered_by": null,
+        "by_difficulty": {
+          "easy": {
+            "em": 0.7917,
+            "ex": 0.7083,
+            "n": 48
+          },
+          "extra": {
+            "em": 0.2188,
+            "ex": 0.3438,
+            "n": 32
+          },
+          "hard": {
+            "em": 0.4706,
+            "ex": 0.5882,
+            "n": 34
+          },
+          "medium": {
+            "em": 0.5116,
+            "ex": 0.7209,
+            "n": 86
+          }
+        },
+        "em": 0.525,
+        "em_ci95": [
+          0.4223300970873786,
+          0.6556603773584906
+        ],
+        "empty_result_rate": 0.085,
+        "ex_ci95": [
+          0.511520737327189,
+          0.7696969696969697
+        ],
+        "ex_single_db": 0.635,
+        "exec_latency_ms": {
+          "max": 911.842,
+          "mean": 11.555,
+          "p50": 0.812,
+          "p95": 1.922
+        },
+        "execution_error_rate": 0.13,
+        "execution_success_rate": 0.87,
+        "gen_latency_ms": {
+          "max": 1011.045,
+          "mean": 376.95,
+          "p50": 353.799,
+          "p95": 658.426
+        },
+        "generation_error_rate": 0.0,
+        "invalid_sql_rate": 0.0,
+        "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+        "n": 200,
+        "no_sql_rate": 0.0,
+        "outcomes": {
+          "correct": 127,
+          "empty_result": 10,
+          "execution_error": 26,
+          "generation_error": 0,
+          "no_sql": 0,
+          "rejected": 0,
+          "syntax_error": 0,
+          "timeout": 0,
+          "wrong_result": 37
+        },
+        "per_database": {
+          "battle_death": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "car_1": {
+            "em": 0.3333,
+            "ex": 0.4286,
+            "n": 21
+          },
+          "concert_singer": {
+            "em": 0.5714,
+            "ex": 0.7143,
+            "n": 7
+          },
+          "course_teach": {
+            "em": 0.8571,
+            "ex": 0.8571,
+            "n": 7
+          },
+          "cre_Doc_Template_Mgt": {
+            "em": 0.4,
+            "ex": 0.5,
+            "n": 10
+          },
+          "dog_kennels": {
+            "em": 0.4444,
+            "ex": 0.5556,
+            "n": 18
+          },
+          "employee_hire_evaluation": {
+            "em": 0.8571,
+            "ex": 1.0,
+            "n": 7
+          },
+          "flight_2": {
+            "em": 0.3684,
+            "ex": 0.7895,
+            "n": 19
+          },
+          "museum_visit": {
+            "em": 0.25,
+            "ex": 0.75,
+            "n": 4
+          },
+          "network_1": {
+            "em": 0.2857,
+            "ex": 0.5714,
+            "n": 7
+          },
+          "orchestra": {
+            "em": 0.8,
+            "ex": 1.0,
+            "n": 5
+          },
+          "pets_1": {
+            "em": 0.7692,
+            "ex": 0.9231,
+            "n": 13
+          },
+          "poker_player": {
+            "em": 0.75,
+            "ex": 0.75,
+            "n": 8
+          },
+          "real_estate_properties": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "singer": {
+            "em": 0.9091,
+            "ex": 0.9091,
+            "n": 11
+          },
+          "student_transcripts_tracking": {
+            "em": 0.4375,
+            "ex": 0.375,
+            "n": 16
+          },
+          "tvshow": {
+            "em": 0.8,
+            "ex": 0.8,
+            "n": 15
+          },
+          "voter_1": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 2
+          },
+          "world_1": {
+            "em": 0.2105,
+            "ex": 0.1579,
+            "n": 19
+          },
+          "wta_1": {
+            "em": 0.3333,
+            "ex": 0.5556,
+            "n": 9
+          }
+        },
+        "prompt_version": "p-3shot-e8f4230a01",
+        "run": "base_few_shot-ee49648c0b",
+        "timeout_rate": 0.0,
+        "valid_sql_rate": 1.0
+      },
+      {
+        "answered_by": null,
+        "by_difficulty": {
+          "easy": {
+            "em": 0.8958,
+            "ex": 0.8958,
+            "n": 48
+          },
+          "extra": {
+            "em": 0.3438,
+            "ex": 0.4375,
+            "n": 32
+          },
+          "hard": {
+            "em": 0.6765,
+            "ex": 0.7353,
+            "n": 34
+          },
+          "medium": {
+            "em": 0.7791,
+            "ex": 0.814,
+            "n": 86
+          }
+        },
+        "em": 0.72,
+        "em_ci95": [
+          0.6372093023255814,
+          0.8131868131868132
+        ],
+        "empty_result_rate": 0.075,
+        "ex_ci95": [
+          0.67,
+          0.8580645161290322
+        ],
+        "ex_single_db": 0.76,
+        "exec_latency_ms": {
+          "max": 599.954,
+          "mean": 9.805,
+          "p50": 0.912,
+          "p95": 1.944
+        },
+        "execution_error_rate": 0.045,
+        "execution_success_rate": 0.955,
+        "gen_latency_ms": {
+          "max": 842.544,
+          "mean": 320.066,
+          "p50": 294.285,
+          "p95": 604.506
+        },
+        "generation_error_rate": 0.0,
+        "invalid_sql_rate": 0.0,
+        "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA checkpoint-816",
+        "n": 200,
+        "no_sql_rate": 0.0,
+        "outcomes": {
+          "correct": 152,
+          "empty_result": 9,
+          "execution_error": 9,
+          "generation_error": 0,
+          "no_sql": 0,
+          "rejected": 0,
+          "syntax_error": 0,
+          "timeout": 0,
+          "wrong_result": 30
+        },
+        "per_database": {
+          "battle_death": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "car_1": {
+            "em": 0.5238,
+            "ex": 0.5238,
+            "n": 21
+          },
+          "concert_singer": {
+            "em": 0.8571,
+            "ex": 0.8571,
+            "n": 7
+          },
+          "course_teach": {
+            "em": 0.8571,
+            "ex": 0.8571,
+            "n": 7
+          },
+          "cre_Doc_Template_Mgt": {
+            "em": 0.7,
+            "ex": 0.7,
+            "n": 10
+          },
+          "dog_kennels": {
+            "em": 0.7222,
+            "ex": 0.7222,
+            "n": 18
+          },
+          "employee_hire_evaluation": {
+            "em": 0.7143,
+            "ex": 0.8571,
+            "n": 7
+          },
+          "flight_2": {
+            "em": 0.6842,
+            "ex": 0.8947,
+            "n": 19
+          },
+          "museum_visit": {
+            "em": 0.75,
+            "ex": 1.0,
+            "n": 4
+          },
+          "network_1": {
+            "em": 0.4286,
+            "ex": 0.7143,
+            "n": 7
+          },
+          "orchestra": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 5
+          },
+          "pets_1": {
+            "em": 0.8462,
+            "ex": 0.9231,
+            "n": 13
+          },
+          "poker_player": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 8
+          },
+          "real_estate_properties": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "singer": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 11
+          },
+          "student_transcripts_tracking": {
+            "em": 0.6875,
+            "ex": 0.6875,
+            "n": 16
+          },
+          "tvshow": {
+            "em": 0.9333,
+            "ex": 0.8667,
+            "n": 15
+          },
+          "voter_1": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 2
+          },
+          "world_1": {
+            "em": 0.5263,
+            "ex": 0.4737,
+            "n": 19
+          },
+          "wta_1": {
+            "em": 0.3333,
+            "ex": 0.4444,
+            "n": 9
+          }
+        },
+        "prompt_version": "p-0shot-fe5478df10",
+        "run": "sft_zero_shot-9b5596c524",
+        "timeout_rate": 0.0,
+        "valid_sql_rate": 1.0
+      },
+      {
+        "answered_by": null,
+        "by_difficulty": {
+          "easy": {
+            "em": 0.875,
+            "ex": 0.875,
+            "n": 48
+          },
+          "extra": {
+            "em": 0.3438,
+            "ex": 0.5938,
+            "n": 32
+          },
+          "hard": {
+            "em": 0.6176,
+            "ex": 0.9118,
+            "n": 34
+          },
+          "medium": {
+            "em": 0.7209,
+            "ex": 0.8372,
+            "n": 86
+          }
+        },
+        "em": 0.68,
+        "em_ci95": [
+          0.6,
+          0.7692307692307693
+        ],
+        "empty_result_rate": 0.065,
+        "ex_ci95": [
+          0.757085020242915,
+          0.890625
+        ],
+        "ex_single_db": 0.82,
+        "exec_latency_ms": {
+          "max": 797.0,
+          "mean": 11.495,
+          "p50": 0.0,
+          "p95": 16.0
+        },
+        "execution_error_rate": 0.0,
+        "execution_success_rate": 1.0,
+        "gen_latency_ms": {
+          "max": 59182.639,
+          "mean": 12912.376,
+          "p50": 468.918,
+          "p95": 58511.885
+        },
+        "generation_error_rate": 0.0,
+        "invalid_sql_rate": 0.0,
+        "model": "qwen/qwen3.8-27b",
+        "n": 200,
+        "no_sql_rate": 0.0,
+        "outcomes": {
+          "correct": 164,
+          "empty_result": 6,
+          "execution_error": 0,
+          "generation_error": 0,
+          "no_sql": 0,
+          "rejected": 0,
+          "syntax_error": 0,
+          "timeout": 0,
+          "wrong_result": 30
+        },
+        "per_database": {
+          "battle_death": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "car_1": {
+            "em": 0.4762,
+            "ex": 0.619,
+            "n": 21
+          },
+          "concert_singer": {
+            "em": 0.7143,
+            "ex": 1.0,
+            "n": 7
+          },
+          "course_teach": {
+            "em": 0.7143,
+            "ex": 0.8571,
+            "n": 7
+          },
+          "cre_Doc_Template_Mgt": {
+            "em": 0.6,
+            "ex": 0.8,
+            "n": 10
+          },
+          "dog_kennels": {
+            "em": 0.7222,
+            "ex": 0.8333,
+            "n": 18
+          },
+          "employee_hire_evaluation": {
+            "em": 0.7143,
+            "ex": 1.0,
+            "n": 7
+          },
+          "flight_2": {
+            "em": 0.7368,
+            "ex": 0.8421,
+            "n": 19
+          },
+          "museum_visit": {
+            "em": 0.5,
+            "ex": 1.0,
+            "n": 4
+          },
+          "network_1": {
+            "em": 0.5714,
+            "ex": 1.0,
+            "n": 7
+          },
+          "orchestra": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 5
+          },
+          "pets_1": {
+            "em": 0.8462,
+            "ex": 0.9231,
+            "n": 13
+          },
+          "poker_player": {
+            "em": 0.75,
+            "ex": 0.75,
+            "n": 8
+          },
+          "real_estate_properties": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "singer": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 11
+          },
+          "student_transcripts_tracking": {
+            "em": 0.4375,
+            "ex": 0.625,
+            "n": 16
+          },
+          "tvshow": {
+            "em": 0.8667,
+            "ex": 0.8667,
+            "n": 15
+          },
+          "voter_1": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 2
+          },
+          "world_1": {
+            "em": 0.5789,
+            "ex": 0.7368,
+            "n": 19
+          },
+          "wta_1": {
+            "em": 0.4444,
+            "ex": 0.6667,
+            "n": 9
+          }
+        },
+        "prompt_version": "p-3shot-e8f4230a01",
+        "run": "groq_qwen27b_few_shot-bee4e73a84",
+        "timeout_rate": 0.0,
+        "valid_sql_rate": 1.0
+      },
+      {
+        "answered_by": {
+          "gemini-3.1-flash-lite": 178,
+          "gemini-3.5-flash-lite": 20
+        },
+        "by_difficulty": {
+          "easy": {
+            "em": 0.9375,
+            "ex": 0.8542,
+            "n": 48
+          },
+          "extra": {
+            "em": 0.5,
+            "ex": 0.625,
+            "n": 32
+          },
+          "hard": {
+            "em": 0.8529,
+            "ex": 0.8824,
+            "n": 34
+          },
+          "medium": {
+            "em": 0.7674,
+            "ex": 0.8605,
+            "n": 86
+          }
+        },
+        "em": 0.78,
+        "em_ci95": [
+          0.7196652719665272,
+          0.8527918781725888
+        ],
+        "empty_result_rate": 0.075,
+        "ex_ci95": [
+          0.7594339622641509,
+          0.8947368421052632
+        ],
+        "ex_single_db": 0.825,
+        "exec_latency_ms": {
+          "max": 422.0,
+          "mean": 6.859,
+          "p50": 0.0,
+          "p95": 16.0
+        },
+        "execution_error_rate": 0.0,
+        "execution_success_rate": 0.99,
+        "gen_latency_ms": {
+          "max": 147037.367,
+          "mean": 6591.314,
+          "p50": 941.213,
+          "p95": 31720.174
+        },
+        "generation_error_rate": 0.01,
+        "invalid_sql_rate": 0.0,
+        "model": "gemini_pool[gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite,gemini-3.6-flash,gemini-3.8-flash]",
+        "n": 200,
+        "no_sql_rate": 0.0,
+        "outcomes": {
+          "correct": 165,
+          "empty_result": 8,
+          "execution_error": 0,
+          "generation_error": 2,
+          "no_sql": 0,
+          "rejected": 0,
+          "syntax_error": 0,
+          "timeout": 0,
+          "wrong_result": 25
+        },
+        "per_database": {
+          "battle_death": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 1
+          },
+          "car_1": {
+            "em": 0.619,
+            "ex": 0.6667,
+            "n": 21
+          },
+          "concert_singer": {
+            "em": 0.8571,
+            "ex": 1.0,
+            "n": 7
+          },
+          "course_teach": {
+            "em": 0.8571,
+            "ex": 0.8571,
+            "n": 7
+          },
+          "cre_Doc_Template_Mgt": {
+            "em": 0.7,
+            "ex": 0.8,
+            "n": 10
+          },
+          "dog_kennels": {
+            "em": 0.7222,
+            "ex": 0.8333,
+            "n": 18
+          },
+          "employee_hire_evaluation": {
+            "em": 0.8571,
+            "ex": 1.0,
+            "n": 7
+          },
+          "flight_2": {
+            "em": 0.7895,
+            "ex": 0.8421,
+            "n": 19
+          },
+          "museum_visit": {
+            "em": 0.75,
+            "ex": 1.0,
+            "n": 4
+          },
+          "network_1": {
+            "em": 0.7143,
+            "ex": 0.7143,
+            "n": 7
+          },
+          "orchestra": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 5
+          },
+          "pets_1": {
+            "em": 0.9231,
+            "ex": 1.0,
+            "n": 13
+          },
+          "poker_player": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 8
+          },
+          "real_estate_properties": {
+            "em": 0.0,
+            "ex": 0.0,
+            "n": 1
+          },
+          "singer": {
+            "em": 0.9091,
+            "ex": 0.9091,
+            "n": 11
+          },
+          "student_transcripts_tracking": {
+            "em": 0.625,
+            "ex": 0.5625,
+            "n": 16
+          },
+          "tvshow": {
+            "em": 1.0,
+            "ex": 0.9333,
+            "n": 15
+          },
+          "voter_1": {
+            "em": 1.0,
+            "ex": 1.0,
+            "n": 2
+          },
+          "world_1": {
+            "em": 0.6842,
+            "ex": 0.7368,
+            "n": 19
+          },
+          "wta_1": {
+            "em": 0.6667,
+            "ex": 0.7778,
+            "n": 9
+          }
+        },
+        "prompt_version": "p-3shot-e8f4230a01",
+        "run": "gemini_pool_few_shot-a267a38106",
+        "timeout_rate": 0.0,
+        "valid_sql_rate": 0.99
+      }
+    ]
+  },
+  "value_placeholder": true
+}

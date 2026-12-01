@@ -1,6 +1,6 @@
 [project]
 name = "text2sql"
-version = "0.2.5"
+version = "0.3.2"
 description = "Verifiable-reward RL (GRPO, DPO fallback) for small-model Text-to-SQL on Spider, with a read-only SQLite executor."
 readme = "README.md"
 license = "MIT"
@@ -76,7 +76,7 @@ markers = ["smoke: fast checks that a fresh clone installs and imports"]
 [tool.coverage.run]
 source = ["text2sql"]
 # The GPU runner only executes in Colab; its evidence is results/spike/*.json.
-omit = ["*/text2sql/spike/runner.py", "*/text2sql/eval/spider_official/*"]
+omit = ["*/text2sql/spike/runner.py", "*/text2sql/train/sft.py", "*/text2sql/eval/spider_official/*"]
 
 [tool.coverage.report]
 show_missing = true

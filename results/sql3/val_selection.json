@@ -1,0 +1,83 @@
+{
+  "base_zero_shot_val": {
+    "em": 0.2836,
+    "ex_ci95": [
+      0.44098360655737706,
+      0.616822429906542
+    ],
+    "ex_single_db": 0.5217,
+    "experiment_id": "base_zero_shot-b791fa7810",
+    "n": 483
+  },
+  "by_step": {
+    "204": {
+      "adapter": {
+        "path": "/content/drive/MyDrive/text2sql/sql3/06bd7994c89a/checkpoints/checkpoint-204",
+        "sha256": "3b349f7e9e1312f60d891c59a7ff07e46a37f86934407d1b1c918a34acd2ae7b"
+      },
+      "em": 0.53,
+      "ex_ci95": [
+        0.51440329218107,
+        0.7257617728531855
+      ],
+      "ex_single_db": 0.6046,
+      "experiment_id": "sft_zero_shot-12f201e109",
+      "n": 483
+    },
+    "408": {
+      "adapter": {
+        "path": "/content/drive/MyDrive/text2sql/sql3/06bd7994c89a/checkpoints/checkpoint-408",
+        "sha256": "7d0a9d4f07898d8afcfe858774e668a56b484087bec9f30143419828db5f7b35"
+      },
+      "em": 0.5424,
+      "ex_ci95": [
+        0.5019230769230769,
+        0.7198879551820728
+      ],
+      "ex_single_db": 0.5901,
+      "experiment_id": "sft_zero_shot-add9cf244f",
+      "n": 483
+    },
+    "612": {
+      "adapter": {
+        "path": "/content/drive/MyDrive/text2sql/sql3/06bd7994c89a/checkpoints/checkpoint-612",
+        "sha256": "a695e2a8cc85bc3ff25bb74e4dd01567299d4a3ebc8908b9ee482c294b631358"
+      },
+      "em": 0.5839,
+      "ex_ci95": [
+        0.5462686567164179,
+        0.7632311977715878
+      ],
+      "ex_single_db": 0.6398,
+      "experiment_id": "sft_zero_shot-97683824bf",
+      "n": 483
+    },
+    "816": {
+      "adapter": {
+        "path": "/content/drive/MyDrive/text2sql/sql3/06bd7994c89a/checkpoints/checkpoint-816",
+        "sha256": "2ce2b23930d24c6294f8ed3d24690b1aecf3b4f2b6004d8a0ebd94dfe3813ca9"
+      },
+      "em": 0.6087,
+      "ex_ci95": [
+        0.5701492537313433,
+        0.7867036011080333
+      ],
+      "ex_single_db": 0.6646,
+      "experiment_id": "sft_zero_shot-fb30759c30",
+      "n": 483
+    }
+  },
+  "candidates": [
+    204,
+    408,
+    612,
+    816
+  ],
+  "config_hash": "06bd7994c89a",
+  "rule": "highest val ex_single_db (value_placeholder off); ties -> earlier step",
+  "selected_adapter": {
+    "path": "/content/drive/MyDrive/text2sql/sql3/06bd7994c89a/checkpoints/checkpoint-816",
+    "sha256": "2ce2b23930d24c6294f8ed3d24690b1aecf3b4f2b6004d8a0ebd94dfe3813ca9"
+  },
+  "selected_step": 816
+}

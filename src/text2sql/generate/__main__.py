@@ -5,7 +5,8 @@
     python -m text2sql.generate run     ... --baseline base_zero_shot [--limit N]
     python -m text2sql.generate preflight ... --baseline gemini_few_shot [--call]
 
-``run`` writes to ``ROOT/sql2/<experiment_id>/``: ``meta.json`` (what produced the run),
+``run`` writes to ``ROOT/<runs_dir>/<experiment_id>/`` (``runs_dir`` = ``sql2`` or ``sql3``, from
+the config): ``meta.json`` (what produced the run),
 ``predictions.jsonl`` (appended, resumable) and ``DONE.json`` once every example is completed or
 has used its retries. Re-running the same command resumes. ``experiment_id`` is the baseline
 name plus a hash of everything that defines the run (engine, prompt version, decoding, seed,
@@ -14,6 +15,11 @@ split, subset, dataset manifest), so a changed setting starts a new directory.
 ``preflight`` checks the Gemini key is present (never shows it) and that the configured model
 exists for the key (a metadata call). With ``--call`` it also makes ONE real generation request
 (it counts against the daily quota).
+
+SQL-3 reuses this runner: ``--split val|test`` overrides the config's split and
+``--adapter sql3/<hash>/checkpoints/checkpoint-N`` (relative to ``--out``) merges a LoRA
+adapter into the fp16 base. Both are part of the experiment ID and of ``meta.json``.
+API quota ledgers always live in ``ROOT/sql2/`` (quotas are shared by every stage).
 """
 
 from __future__ import annotations
@@ -206,9 +212,11 @@ def build_generator(plan: Plan, run_dir: Path) -> tuple[Generator, dict[str, Any
     if isinstance(engine, HFEngine):
         from text2sql.generate.hf import HFGenerator
 
+        out_root = run_dir.parent.parent
         hf = HFGenerator.load(
             engine.model_id,
             engine.revision,
+            adapter=out_root / engine.adapter if engine.adapter else None,
             max_new_tokens=plan.cfg.max_new_tokens,
             max_input_tokens=engine.max_input_tokens,
         )
@@ -216,7 +224,7 @@ def build_generator(plan: Plan, run_dir: Path) -> tuple[Generator, dict[str, Any
     if isinstance(engine, GeminiPoolEngine):
         return _gemini_pool(plan, engine, run_dir)
     require_verified(engine)
-    ledger = ledger_for(engine, run_dir.parent)
+    ledger = ledger_for(engine, run_dir.parent.parent / "sql2")
     pacer = Pacer(max_rpm=engine.max_rpm, max_tpm=engine.max_tpm)
     limits = {"verified_limits": engine.verified.model_dump() if engine.verified else None}
     if isinstance(engine, GeminiEngine):
@@ -264,7 +272,7 @@ def _gemini_pool(
         GeminiGenerator(
             client=client,
             model=m.model,
-            ledger=ledger_for(m, run_dir.parent),
+            ledger=ledger_for(m, run_dir.parent.parent / "sql2"),
             pacer=Pacer(max_rpm=m.max_rpm, max_tpm=m.max_tpm),
             temperature=engine.temperature,
             max_output_tokens=plan.cfg.max_new_tokens,
@@ -313,7 +321,7 @@ def limits_report(plan: Plan, out_root: Path | None) -> dict[str, Any]:
 
 def run(plan: Plan, out_root: Path, limit: int | None) -> RunSummary:
     seed_everything(plan.cfg.seed)
-    run_dir = out_root / "sql2" / plan.experiment_id
+    run_dir = out_root / plan.cfg.runs_dir / plan.experiment_id
     ids = [it.id for it in plan.items]
     if (run_dir / "DONE.json").is_file():
         print(f"skip (done): {run_dir}", flush=True)
@@ -443,10 +451,20 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--baseline", default="base_few_shot")
     p.add_argument("--limit", type=int, help="attempt at most N prompts in this call")
     p.add_argument("--call", action="store_true", help="preflight: make one real request")
+    p.add_argument("--split", choices=["val", "test"], help="override the config's split")
+    p.add_argument("--adapter", help="HF baselines: LoRA adapter dir relative to --out")
     a = p.parse_args(argv)
     cfg = load_config(a.config, BaselinesConfig)
+    if a.split:
+        cfg = cfg.model_copy(update={"split": a.split})
+    spec = cfg.get(a.baseline)
+    if a.adapter:
+        if not isinstance(spec.engine, HFEngine):
+            p.error("--adapter applies only to Hugging Face baselines")
+        engine = spec.engine.model_copy(update={"adapter": a.adapter.strip("/")})
+        spec = spec.model_copy(update={"engine": engine})
     manifest = Manifest.model_validate_json(a.manifest.read_text(encoding="utf-8"))
-    plan = Plan(cfg, cfg.get(a.baseline), a.spider_root, manifest)
+    plan = Plan(cfg, spec, a.spider_root, manifest)
     if a.command == "shots":
         report = {
             "baseline": a.baseline,
@@ -456,7 +474,7 @@ def main(argv: list[str] | None = None) -> None:
             "n_examples": len(plan.items),
         }
         if a.out:
-            write_json_atomic(a.out / "sql2" / f"shots_{plan.prompt_version}.json", report)
+            write_json_atomic(a.out / cfg.runs_dir / f"shots_{plan.prompt_version}.json", report)
         print(json.dumps(report, indent=2), flush=True)
     elif a.command == "limits":
         limits_report(plan, a.out)

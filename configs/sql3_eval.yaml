@@ -1,0 +1,25 @@
+# SQL-3 evaluation runs (validated by text2sql.config.BaselinesConfig), written to
+# MyDrive/text2sql/sql3/<experiment_id>/. Same prompt, decoding (fp16 greedy, 256 tokens),
+# batch size and seed as the SQL-2 baselines (P1-R22). The SFT model is trained on, and so
+# evaluated with, the zero-shot prompt.
+#   val (checkpoint selection):  generate run --split val  --baseline sft_zero_shot --adapter sql3/<hash>/checkpoints/checkpoint-N
+#   test (selected checkpoint):  generate run --split test --baseline sft_zero_shot --adapter ...
+#   val reference for the base:  generate run --split val  --baseline base_zero_shot
+# Test-set base numbers come from the SQL-2 runs (same weights, prompt and decoding).
+stage: sql3-eval
+runs_dir: sql3
+split: val
+seed: 1234
+max_new_tokens: 256
+subset_seed: 1234
+max_failed_runs: 3
+
+baselines:
+  - name: sft_zero_shot
+    shots: 0
+    engine: {kind: hf, model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct,
+             revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, batch_size: 8}
+  - name: base_zero_shot
+    shots: 0
+    engine: {kind: hf, model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct,
+             revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, batch_size: 8}

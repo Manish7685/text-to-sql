@@ -1,0 +1,14 @@
+# SQL-3 Colab TRAINING dependencies, installed into an isolated virtual environment
+# (/content/train_env, --system-site-packages, so Colab's own torch is reused). Evaluation uses the
+# stock Colab environment, like SQL-2. Not part of uv.lock: the laptop has no CUDA.
+# Resolved for linux x86_64 / py3.13 with torch 2.14.1 on 2026-11-30. Unsloth 2026.11.11 allows
+# transformers <= 5.17.0 (the SQL-1 spike had 5.22.2, outside that range).
+unsloth==2026.11.11
+unsloth_zoo==2026.11.11
+transformers==5.17.0
+trl==1.15.0
+peft==0.21.2
+bitsandbytes==0.50.2
+accelerate==1.15.0
+datasets==4.8.5
+mlflow-skinny==3.17.2

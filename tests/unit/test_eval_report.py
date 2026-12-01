@@ -39,6 +39,7 @@ def _run(
     subset: list[str] | None = None,
     placeholder: bool = True,
     scored: bool = True,
+    adapter: str | None = None,
 ) -> Path:
     d = root / name
     d.mkdir(parents=True)
@@ -52,7 +53,7 @@ def _run(
         dataset={},
         model_id=f"model-{name}",
         prompt_version="p",
-        generation={},
+        generation={"adapter": {"path": adapter}} if adapter else {},
         seed=1,
         harness_version="h",
     )
@@ -141,3 +142,19 @@ def test_full_split_runs_get_paired_tests(tmp_path: Path) -> None:
     write_jsonl(odd / "items.jsonl", [_item(i, False) for i in reversed(IDS)])
     with pytest.raises(SystemExit, match="same questions"):
         compare([zero, odd])
+
+
+def test_fine_tuned_runs_are_labelled_with_their_adapter(tmp_path: Path) -> None:
+    base = _run(tmp_path, "base", set(IDS[:3]))
+    sft = _run(tmp_path, "sft", set(IDS[:6]), adapter="/d/sql3/h/checkpoints/checkpoint-816")
+    extra = [_run(tmp_path, f"x{i}", set(IDS[:i])) for i in range(1, 4)]
+    report = compare([base, sft, *extra], n_resamples=200)
+    assert [r["model"] for r in report["full_split"]][:2] == [
+        "model-base",
+        "model-sft + LoRA checkpoint-816",
+    ]
+    assert to_markdown(report).startswith("# SQL-3 SFT comparison")
+    write_report([base, sft, *extra], tmp_path / "out")  # five systems: legend below the plot
+    assert (tmp_path / "out" / "ex_by_difficulty.png").is_file()
+    plain = to_markdown(compare([base], n_resamples=200))
+    assert plain.startswith("# SQL-2 baseline comparison")  # SQL-2 output is unchanged

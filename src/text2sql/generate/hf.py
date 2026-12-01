@@ -14,6 +14,10 @@ Unsloth is not used for inference, so nothing patches Transformers in this proce
 handled by halving the batch and retrying; a single prompt that still does not fit is recorded
 as a failed generation.
 
+SQL-3 adapters: a LoRA adapter trained with QLoRA (4-bit base) is loaded with PEFT onto the
+**fp16** base and merged, so the fine-tuned model is decoded exactly like the base baselines
+(fp16, greedy). The adapter's file hash is recorded, so ``meta.json`` names the exact weights.
+
 Latency: one batch is timed and the time is divided by the batch size (amortised per prompt),
 which is what ``gen_latency_ms`` holds for these runs.
 """
@@ -21,9 +25,11 @@ which is what ``gen_latency_ms`` holds for these runs.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from text2sql.generate.runner import GenOutput, PromptItem
@@ -60,6 +66,23 @@ def resolve_revision(model_id: str, revision: str | None, api: Any = None) -> st
     return str(sha)
 
 
+ADAPTER_WEIGHTS = "adapter_model.safetensors"
+ADAPTER_CONFIG = "adapter_config.json"
+
+
+def adapter_record(adapter: Path) -> dict[str, str]:
+    """Path and SHA-256 of a PEFT adapter's weights; raises if the adapter is incomplete."""
+    weights, config = adapter / ADAPTER_WEIGHTS, adapter / ADAPTER_CONFIG
+    missing = [f.name for f in (weights, config) if not f.is_file()]
+    if missing:
+        raise FileNotFoundError(f"adapter {adapter} is missing {missing}")
+    h = hashlib.sha256()
+    with weights.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return {"path": str(adapter), "sha256": h.hexdigest()}
+
+
 def _is_oom(exc: BaseException) -> bool:
     text = f"{type(exc).__name__} {exc}".lower()
     return "out of memory" in text or "outofmemory" in text
@@ -77,10 +100,13 @@ class HFGenerator:
     name: str = "hf"
     oom_events: int = 0
     resolved_revision: str | None = None  # exact Hub commit SHA that was loaded
+    adapter: dict[str, str] | None = None  # {"path", "sha256"} of a merged LoRA adapter
     _gen_config: Any = field(default=None, repr=False)
 
     @classmethod
-    def load(cls, model_id: str, revision: str | None = None, **kw: Any) -> HFGenerator:
+    def load(
+        cls, model_id: str, revision: str | None = None, adapter: Path | None = None, **kw: Any
+    ) -> HFGenerator:
         """Load fp16 weights onto the GPU (Colab only), pinned to an exact commit.
 
         A branch name (or ``None`` = ``main``) is first resolved to its commit SHA, and that SHA
@@ -96,9 +122,23 @@ class HFGenerator:
         model = AutoModelForCausalLM.from_pretrained(
             model_id, revision=revision, dtype=torch.float16
         )
+        adapter_info = None
+        if adapter is not None:
+            adapter_info = adapter_record(adapter)  # fails early if the files are missing
+            from peft import PeftModel
+
+            model = PeftModel.from_pretrained(model, str(adapter)).merge_and_unload()
+            model = model.to(torch.float16)
         model = model.to("cuda")  # whole model on the T4; no accelerate/device_map needed
         model.eval()
-        return cls(model=model, tokenizer=tok, model_id=model_id, resolved_revision=revision, **kw)
+        return cls(
+            model=model,
+            tokenizer=tok,
+            model_id=model_id,
+            resolved_revision=revision,
+            adapter=adapter_info,
+            **kw,
+        )
 
     def generation_config(self) -> Any:
         if self._gen_config is None:
@@ -123,6 +163,7 @@ class HFGenerator:
             "provider": "transformers",
             "model_id": self.model_id,
             "model_revision": self.resolved_revision,
+            "adapter": self.adapter,
             "dtype": str(getattr(self.model, "dtype", "float16")),
             "do_sample": cfg.do_sample,
             "num_beams": cfg.num_beams,

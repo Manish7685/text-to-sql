@@ -43,6 +43,12 @@ results/sql2/*
 !results/sql2/*.json
 !results/sql2/*.md
 !results/sql2/*.png
+# SQL-3: the same rule (weights and per-question predictions stay on Drive)
+!results/sql3/
+results/sql3/*
+!results/sql3/*.json
+!results/sql3/*.md
+!results/sql3/*.png
 
 # Editors / OS
 .vscode/

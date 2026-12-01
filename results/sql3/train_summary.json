@@ -1,0 +1,120 @@
+{
+  "candidate_steps": [
+    204,
+    408,
+    612,
+    816
+  ],
+  "checkpoints": [
+    102,
+    204,
+    306,
+    408,
+    510,
+    612,
+    714,
+    816
+  ],
+  "config": {
+    "epochs": 2,
+    "grad_accum": 8,
+    "learning_rate": 0.0002,
+    "load_in_4bit": true,
+    "logging_steps": 5,
+    "lora": {
+      "alpha": 32,
+      "dropout": 0.0,
+      "r": 16,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "lr_scheduler": "cosine",
+    "max_grad_norm": 1.0,
+    "max_seq_length": 3072,
+    "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "model_revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+    "optim": "adamw_8bit",
+    "per_device_batch_size": 2,
+    "report_to": [
+      "mlflow"
+    ],
+    "save_steps": 102,
+    "seed": 1234,
+    "select_every_steps": 204,
+    "stage": "sql3-sft",
+    "warmup_ratio": 0.03,
+    "weight_decay": 0.0
+  },
+  "config_hash": "06bd7994c89a",
+  "data": {
+    "fingerprint": "d503db6084c2a5164c269e86d3ad6dcab9784e4e56083e160c0f59124c044212",
+    "n_rows": 6514,
+    "steps_per_epoch": 408,
+    "tokens": {
+      "max": 2219,
+      "max_seq_length": 3072,
+      "min": 114,
+      "n": 6514,
+      "n_over": 0,
+      "p50": 304,
+      "p95": 930,
+      "p99": 2084
+    }
+  },
+  "effective_batch_size": 16,
+  "final_train_loss": 0.03101195991039276,
+  "memory": {
+    "gpu_total_gib": 14.563,
+    "peak_allocated_gib": 1.86,
+    "peak_reserved_gib": 1.986,
+    "under_limit": true
+  },
+  "resume_check_ok": true,
+  "sessions": [
+    {
+      "end_step": 350,
+      "exit": "interrupted",
+      "gpu_name": "Tesla T4",
+      "peak_reserved_gib": 1.986,
+      "resumed_from": null,
+      "session": "20261130T173302Z-5212",
+      "start_step": 0,
+      "steps_run": 350,
+      "wall_seconds": 1673.7
+    },
+    {
+      "end_step": 816,
+      "exit": "completed",
+      "gpu_name": "Tesla T4",
+      "peak_reserved_gib": 1.986,
+      "resumed_from": "checkpoint-306",
+      "session": "20261201T044219Z-1959",
+      "start_step": 306,
+      "steps_run": 510,
+      "wall_seconds": 2472.8
+    }
+  ],
+  "total_steps": 816,
+  "train_runtime_s": 4146.5,
+  "versions": {
+    "accelerate": "1.15.0",
+    "bitsandbytes": "0.50.2",
+    "datasets": "4.8.5",
+    "mlflow-skinny": "3.17.2",
+    "peft": "0.21.2",
+    "python": "3.13.16",
+    "text2sql": "0.3.2",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.17.0",
+    "trl": "1.15.0",
+    "unsloth": "2026.11.11",
+    "unsloth_zoo": "2026.11.11"
+  }
+}

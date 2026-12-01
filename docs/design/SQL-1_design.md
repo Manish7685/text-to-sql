@@ -3,7 +3,11 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
-**Revision r4 (2026-11-28):** §11 added: what SQL-2 actually built and measured, including where it departs from §2/§4 (each departure was approved in the session and is listed in §11.9). §1–§10 are unchanged.
+**Revision r6 (2026-12-01):** §12.6 added: SQL-3 results. §12.1-§12.2 were corrected on 2026-11-30, before any training step.
+
+**Revision r5 (2026-11-28):** §12 added: the SQL-3 SFT plan, including the checkpoint-selection rule, written before any training. §1–§11 are unchanged.
+
+**Revision r4 (2026-11-28):** §11 added: what SQL-2 actually built and measured, including where it departs from §2/§4 (listed in §11.9). §1–§10 are unchanged.
 
 **Revision r3 (2026-11-25):** owner decisions A–F incorporated (§2, §10); no other technical change.
 
@@ -467,7 +471,7 @@ the laptop (SQLite 3.53.1). Results:
 - A scan of the API runs found no prediction with the `dev-0227` construct (one standard correlated
   `NOT EXISTS`). The API runs were not re-scored under 3.45.1.
 
-### 11.9 Departures from §2/§4 (all approved during SQL-2)
+### 11.9 Departures from §2/§4
 
 | Design said | SQL-2 did | Why |
 |---|---|---|
@@ -477,6 +481,174 @@ the laptop (SQLite 3.53.1). Results:
 | Gemini few-shot on 1,034 q (`gemini-3.5-flash-lite`) | 200-q subset, mixed pool (3.1 FL 178 / 3.5 FL 20) | free-tier quota (20/day for 3.5 FL); labelled mixed everywhere |
 | Gemini as the only external reference | plus Groq `qwen/qwen3.8-27b` | owner decision: a second free reference, same subset and prompt |
 | Taxonomy: 7 coarse classes | 18 multi-label categories | needed to explain wrong results, not just crashes |
+
+## 12. SQL-3: QLoRA supervised fine-tuning (plan fixed 2026-11-28, before any training)
+
+Package 0.3.0. This section is written **before** training, so the protocol and the selection
+rule cannot be tuned to the results. Results are added as §12.6 after the run.
+
+### 12.1 Data
+- One row per train question (6,514; no val or test database; checked again in code).
+- **Prompt = exactly the zero-shot inference prompt** (system message, then full schema and
+  question). A unit test asserts that it equals what `generate` sends. The fine-tuned model is
+  therefore evaluated on the format it was trained on, and compares directly with base zero-shot.
+- **Target** = ```` ```sql <gold>``` ````, with gold whitespace collapsed outside quoted text and
+  trailing `;` removed. This changes 4,819 of 6,514 queries textually and **0** execution results
+  (the 4,819 changed queries were re-executed, rows and order compared, 2026-11-28; the other
+  1,695 have unchanged text).
+- **Loss on the answer only** (TRL prompt/completion format). A pre-flight check decodes the
+  trained tokens of a collated row and aborts unless they hold the ```` ```sql ```` answer and no
+  prompt text.
+- Longest row ≈ 8.0k characters. `max_seq_length` is 3,072, and `prepare` aborts if any rendered
+  row is longer, because TRL would otherwise truncate the SQL silently.
+- No API output is used (provider terms). The rows are fingerprinted (SHA-256) and the
+  fingerprint is recorded with every session.
+
+### 12.2 Training (`configs/sql3_sft.yaml`, hash `06bd7994c89a`)
+
+| Setting | Value | Why |
+|---|---|---|
+| Base | Qwen2.5-Coder-1.5B-Instruct @ `2e1fd397…` | same weights as SQL-2 |
+| Quantization | 4-bit NF4 (Unsloth), LoRA r=16, α=32, dropout 0, all linear projections | QLoRA (R02); fits a T4 |
+| Precision | fp16 + GradScaler, float32 LoRA weights (pre-flight checked) | T4 has no bf16 (SQL-1 lesson) |
+| Memory | Unsloth gradient checkpointing, 8-bit AdamW, micro-batch 2 | R41 |
+| Batch | 2 × 8 gradient accumulation = 16, padded; packing and padding-free off | Unsloth enables padding-free by itself when unset; switched off explicitly (2026-11-30, before any training step) so that one example can never attend to another |
+| Schedule | 2 epochs = 816 steps, lr 2e-4, cosine, 25 warmup steps, grad-norm clip 1.0 | |
+| Checkpoints | Drive, every 102 steps, all kept | R35, and val candidates |
+| Seed | 1234 (model init, data order, `data_seed`) | R28 |
+| Logging | `train_log.jsonl` and `sessions.jsonl` on Drive (canonical), plus MLflow file store `MyDrive/text2sql/mlruns` (D8) | R16 |
+
+Required trainer settings that the installed TRL does not recognise abort the run instead of
+being dropped. A finished stage (`DONE.json`) is never retrained (R37).
+
+**Library versions** (corrected 2026-11-30, before any training): Unsloth 2026.11.11,
+Transformers 5.17.0, TRL 1.15.0, PEFT 0.21.2, bitsandbytes 0.50.2, in
+`notebooks/requirements-sql3.txt`. The first version pinned Transformers 5.22.2 from the SQL-1
+freeze and could not be installed: Unsloth allows at most 5.17.0. The spike environment also held
+vLLM, installed after Unsloth, which most likely replaced it. Training runs in an isolated virtual
+environment that reuses Colab's torch; evaluation runs in stock Colab, like SQL-2. Both
+environments are frozen to Drive.
+
+### 12.3 Interrupt-and-resume test (P1-R27/R36; tracker done-when)
+
+1. Training is hard-killed (`os._exit`, like a dropped runtime) at **step 350**, between the
+   checkpoints at 306 and 408.
+2. The owner then deletes the Colab runtime, and a fresh one resumes from `checkpoint-306` on Drive.
+
+`resume_check.json` passes only if all of the following hold:
+- the resumed session started at 306;
+- it ran exactly 816 − 306 = 510 steps;
+- optimizer, scheduler and RNG state were present;
+- training ended at step 816;
+- the losses logged by both sessions for the re-trained steps 310–345 agree within 0.02 absolute.
+
+The loss comparison catches a resume that restored the counters but not the data order or the
+optimizer state.
+
+### 12.4 Checkpoint selection (rule fixed now)
+
+- **Candidates:** checkpoints 204, 408, 612 and 816 (every half epoch).
+- **Val runs:** each candidate's adapter is merged into the **fp16** base and decoded exactly like
+  the SQL-2 baselines (greedy, 256 tokens, batch 8, zero-shot prompt). Val (483 questions) is
+  scored with `value_placeholder` off, the approved selection setting. The base model is run on
+  val as a reference.
+- **Selected:** the **highest val EX; a tie goes to the earlier step**. Implemented in
+  `text2sql.train.sft_data.choose_best` and applied by `python -m text2sql.train report`.
+- **Test** (official setting) is generated **once**, for the selected checkpoint only.
+
+### 12.5 Comparison plan
+
+- **Main comparison:** SFT vs base zero-shot on the full test split (n = 1,034). Both are
+  generated in the same Colab environment, and the base model is re-run there. The SQL-2 base
+  run is the cross-check, because Colab's image may have changed since. The comparison
+  uses a paired cluster bootstrap CI, exact McNemar and Holm (§11.2).
+- **Also reported:** SFT vs base 3-shot on the full split, and the 200-question subset table
+  next to Groq and the Gemini pool.
+- **Error analysis:** the SQL-2 taxonomy on the SFT test run, compared category by category with
+  base zero-shot (does SFT reduce schema-linking errors? §11.7 finding 4).
+- **Claim rule:** improvements are claimed only where the paired CI excludes 0. Nothing about
+  GRPO is claimed in SQL-3.
+
+### 12.6 Results (2026-12-01)
+
+Numbers come from `results/sql3/` and the Drive run folders.
+
+**Training.** 816/816 steps on a Tesla T4 in two sessions, 4,146.5 s wall time in total (including
+44 steps trained twice for the resume test). Peak reserved memory 1.986 GiB of 14.563 GiB (R41).
+Final logged training loss 0.031 (one logging window). Token lengths: p50 304, p99 2,084, max 2,219;
+0 rows over 3,072. No required setting was ignored by TRL.
+
+**Resume test: passed** (`resume_check.json`). Killed at step 350; a new runtime resumed from
+checkpoint-306 with optimizer and RNG state, ran exactly 510 steps and ended at 816. The eight losses
+logged twice (steps 310-345) differ by at most 0.0024 (tolerance 0.02).
+
+**Selection (val, n = 483, `value_placeholder` off).**
+
+| Checkpoint | 204 | 408 | 612 | **816** | base 0-shot |
+|---|---|---|---|---|---|
+| EX | 60.5 | 59.0 | 64.0 | **66.5** | 52.2 |
+| EM | 53.0 | 54.2 | 58.4 | 60.9 | 28.4 |
+
+Checkpoint-816 was selected by the rule in §12.4. It is the last candidate, so val EX was still rising
+when training ended; longer training was not tried (one configuration, R33).
+
+**Test (n = 1,034, official setting; run once, after selection).**
+
+| System | EX (95% CI) | EM | exec errors |
+|---|---|---|---|
+| Base 0-shot (re-run) | 63.5 (54.9-72.6) | 36.2 | 17.3 |
+| Base 3-shot (SQL-2) | 64.9 (57.0-73.4) | 50.9 | 15.6 |
+| **SFT, checkpoint-816** | **74.1** (65.9-83.2) | **68.8** | 8.1 |
+
+- SFT vs base 0-shot: **+10.5** EX points, paired CI 6.9 to 14.7, McNemar p = 1.2e-13 (165 questions
+  gained, 56 lost), significant after Holm. SFT vs base 3-shot: **+9.2**, CI 6.0 to 12.1,
+  p = 4.6e-11, significant.
+- The base re-run produced identical SQL to the SQL-2 base run on 1,034/1,034 questions.
+- By difficulty, correct answers base -> SFT: easy 207 -> 226 of 248, medium 291 -> 349 of 446,
+  hard 87 -> 115 of 174, extra 72 -> 76 of 166 (22 gained, 18 lost). No per-difficulty test was run;
+  on extra-hard questions there is little evidence of improvement.
+- By database: 18 of 20 improved; `wta_1` lost 2 questions and `network_1` lost 1 (net).
+
+**200-question subset.** SFT 76.0 (67.0-85.8) EX and 72.0 EM; Groq qwen3.8-27b 82.0; mixed Gemini pool
+82.5. The API systems are ahead by 6.0 and 6.5 points (paired CIs 0.0 to 12.2 and 0.0 to 12.7); neither
+difference is significant after Holm. That is **not** evidence that SFT equals them: n = 200 is small,
+both point estimates favour the API systems, and they use 3 demonstrations while SFT uses none.
+
+**Error analysis** (`error_analysis.md`; share of all 1,034 questions):
+
+| Label | Base 0-shot | SFT |
+|---|---|---|
+| failures | 377 (36.5%) | 268 (25.9%) |
+| `schema_linking` | 312 (30.2%) | 191 (18.5%) |
+| `unknown_column` | 170 (16.4%) | 80 (7.7%) |
+| `table_selection` | 191 (18.5%) | 112 (10.8%) |
+| `column_selection` | 162 (15.7%) | 122 (11.8%) |
+| `filter` | 119 (11.5%) | 89 (8.6%) |
+| `nested_or_set` | 94 (9.1%) | 59 (5.7%) |
+| `values_or_literals` | 75 (7.3%) | 85 (8.2%) |
+| `execution_failure` | 179 (17.3%) | 84 (8.1%) |
+| EX right, EM wrong (not failures) | 291 (28.1%) | 86 (8.3%) |
+
+1. SFT reduced the schema-linking failures that SQL-2 identified (312 -> 191), and non-existent-column
+   errors by about half. They remain the largest group: 80 of the 84 SFT execution errors are
+   "no such column".
+2. Wrong-literal failures did **not** fall (75 -> 85): the model cannot see cell values, so it guesses
+   case and spelling (e.g. `"english"`). The sample-value prompts in §6 test this.
+3. EM rose by 32.5 points, much more than EX (10.5): part of what SFT learned is Spider's way of
+   writing SQL. EX is the claim.
+
+**Limitations.** One training seed, so the CIs cover question/database sampling, not training
+variance. `ex_single_db` is not Test Suite Accuracy. The adapter is trained on a 4-bit base and
+evaluated merged into the fp16 base. The adapter hash was recorded on Colab; it could not be re-read from the laptop's Drive sync, so
+it was not verified a second time. The taxonomy rules were not re-validated by hand on SFT outputs.
+
+**Reproduction.** Re-scoring both test runs on the laptop (SQLite 3.53.1) from their predictions gives
+the same EX, EM and outcome for all 2,068 items as Colab (3.45.1).
+
+**Failures on the way** (all before the first training step unless noted): an unsatisfiable pin
+(Transformers 5.22.2 with Unsloth), a token-length check that counted dict keys, MLflow 3.17 refusing
+its file store, Unsloth enabling padding-free batching by itself; and, after training, PEFT refusing
+Colab's torchao 0.10 (removed from the evaluation environment).
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 

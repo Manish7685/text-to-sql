@@ -1,0 +1,69 @@
+{
+  "expected_final_step": 816,
+  "has_optimizer_state": true,
+  "has_rng_state": true,
+  "interrupted_at_step": 350,
+  "loss_overlap": {
+    "max_abs_diff": 0.0023621454834938105,
+    "mean_abs_diff": 0.00036314148455858335,
+    "ok": true,
+    "pairs": [
+      {
+        "first": 0.09155861139297486,
+        "second": 0.08919646590948105,
+        "step": 310
+      },
+      {
+        "first": 0.07764503359794617,
+        "second": 0.0776478111743927,
+        "step": 315
+      },
+      {
+        "first": 0.09190407395362854,
+        "second": 0.09190164804458618,
+        "step": 320
+      },
+      {
+        "first": 0.07925990819931031,
+        "second": 0.0792451798915863,
+        "step": 325
+      },
+      {
+        "first": 0.09647476077079772,
+        "second": 0.09620898962020874,
+        "step": 330
+      },
+      {
+        "first": 0.09064292907714844,
+        "second": 0.09066579341888428,
+        "step": 335
+      },
+      {
+        "first": 0.090807443857193,
+        "second": 0.0907282292842865,
+        "step": 340
+      },
+      {
+        "first": 0.0911407470703125,
+        "second": 0.09129595160484313,
+        "step": 345
+      }
+    ],
+    "steps_compared": [
+      310,
+      315,
+      320,
+      325,
+      330,
+      335,
+      340,
+      345
+    ],
+    "tolerance": 0.02
+  },
+  "ok": true,
+  "resumed_from": "checkpoint-306",
+  "step_after_resume": 816,
+  "step_at_save": 306,
+  "steps_run_after_resume": 510
+}

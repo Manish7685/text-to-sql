@@ -106,6 +106,49 @@ class DataConfig(StrictModel):
     gold_timeout_s: float = Field(30.0, gt=0)
 
 
+BASE_MODEL_REVISION = "2e1fd397ee46e1388853d2af2c993145b0f1098a"  # weights used by SQL-2
+
+
+class SFTConfig(StrictModel):
+    """SQL-3 QLoRA supervised fine-tuning (P1-M5; design §2, §4, §7).
+
+    One configuration, no sweep (P1-R33: limited training configurations). The hash of this
+    config names the Drive stage directory ``<root>/sql3/<hash>/``, so a finished run is never
+    retrained (P1-R37) and a changed setting never overwrites an old run.
+    """
+
+    stage: Literal["sql3-sft"] = "sql3-sft"
+    model_id: str = BASE_MODEL_ID
+    model_revision: str = Field(BASE_MODEL_REVISION, pattern=r"^[0-9a-f]{40}$")
+    seed: int = 1234
+    load_in_4bit: Literal[True] = True  # QLoRA (P1-R02); T4 memory (P1-R41)
+    lora: LoraConfig = LoraConfig(alpha=32)
+    max_seq_length: int = Field(3072, ge=256, description="no train row may be longer")
+    epochs: int = Field(2, ge=1, le=5)
+    learning_rate: float = Field(2e-4, gt=0)
+    lr_scheduler: Literal["cosine", "linear", "constant_with_warmup"] = "cosine"
+    warmup_ratio: float = Field(0.03, ge=0.0, lt=0.5)
+    weight_decay: float = Field(0.0, ge=0.0)
+    max_grad_norm: float = Field(1.0, gt=0)
+    optim: Literal["adamw_8bit", "adamw_torch"] = "adamw_8bit"
+    per_device_batch_size: int = Field(2, ge=1)
+    grad_accum: int = Field(8, ge=1)
+    logging_steps: int = Field(5, ge=1)
+    save_steps: int = Field(102, ge=1, description="Drive checkpoint interval (P1-R35)")
+    select_every_steps: int = Field(204, ge=1, description="checkpoints evaluated on val")
+    report_to: tuple[Literal["mlflow", "none"], ...] = ("mlflow",)
+
+    @model_validator(mode="after")
+    def _check(self) -> SFTConfig:
+        if self.select_every_steps % self.save_steps:
+            raise ValueError("select_every_steps must be a multiple of save_steps")
+        return self
+
+    @property
+    def effective_batch_size(self) -> int:
+        return self.per_device_batch_size * self.grad_accum
+
+
 GEMINI_MODEL_ID = "gemini-3.5-flash-lite"  # owner decision C
 
 
@@ -117,16 +160,23 @@ class HFEngine(StrictModel):
     revision: str | None = None
     batch_size: int = Field(8, ge=1)
     max_input_tokens: int = Field(4096, ge=256)
+    # SQL-3: a LoRA adapter directory relative to the artifact root (``--out``), merged into
+    # the fp16 base before generation. Usually set per run with ``generate run --adapter``.
+    adapter: str | None = None
 
     def identity(self) -> dict[str, object]:
         """What defines the outputs (the experiment ID); batch size included: padding can
-        change fp16 numerics slightly."""
-        return {
+        change fp16 numerics slightly. The adapter key appears only when one is used, so SQL-2
+        experiment IDs are unchanged."""
+        ident: dict[str, object] = {
             "kind": self.kind,
             "model": self.model_id,
             "revision": self.revision,
             "batch_size": self.batch_size,
         }
+        if self.adapter is not None:
+            ident["adapter"] = self.adapter
+        return ident
 
 
 PROVIDER_ENFORCED_CEILING = 250  # hard per-day cap when the provider's limit is unpublished
@@ -333,7 +383,8 @@ class FewShotConfig(StrictModel):
 class BaselinesConfig(StrictModel):
     """SQL-2 baselines (P1-M4): identical prompts, decoding and seeds across systems."""
 
-    stage: Literal["sql2-baselines"] = "sql2-baselines"
+    stage: Literal["sql2-baselines", "sql3-eval"] = "sql2-baselines"
+    runs_dir: Literal["sql2", "sql3"] = "sql2"  # run folders: <out>/<runs_dir>/<experiment_id>/
     split: Literal["val", "test"] = "test"
     seed: int = 1234
     max_new_tokens: int = Field(256, ge=16)
