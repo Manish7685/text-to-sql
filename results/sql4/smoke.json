@@ -1,0 +1,42 @@
+{
+  "at": "2026-12-02T05:15:39+00:00",
+  "checks": {
+    "completions_per_step": true,
+    "steps": true,
+    "whole_groups": true,
+    "within_time_limit": true
+  },
+  "ignored_args": [],
+  "limit_hours": 18.0,
+  "mean_reward": 1.0952083333333333,
+  "memory": {
+    "device_used_gib": 1.632,
+    "gpu_name": "Tesla T4",
+    "gpu_total_gib": 14.563,
+    "peak_allocated_gib": 1.729,
+    "peak_reserved_gib": 1.861
+  },
+  "n_prompts": 416,
+  "ok": true,
+  "projected_hours": 0.53,
+  "sec_per_step": 6.35,
+  "step_seconds": [
+    46.51,
+    6.35,
+    4.85
+  ],
+  "versions": {
+    "accelerate": "1.15.0",
+    "bitsandbytes": "0.50.2",
+    "datasets": "4.8.5",
+    "mlflow-skinny": "3.17.2",
+    "peft": "0.21.2",
+    "python": "3.13.16",
+    "text2sql": "0.4.0",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.17.0",
+    "trl": "1.15.0",
+    "unsloth": "2026.11.11",
+    "unsloth_zoo": "2026.11.11"
+  }
+}

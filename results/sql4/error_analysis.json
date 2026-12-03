@@ -1,0 +1,1215 @@
+{
+  "definitions": {
+    "aggregation": "aggregate functions differ, the official SELECT differs only in aggregates, or SQLite reports aggregate misuse",
+    "column_selection": "wrong columns: official SELECT mismatch (parsed predictions), a column the gold query does not use, or a different number of SELECT expressions (sqlglot)",
+    "empty_result": "executed, returned no rows while the gold query returns rows",
+    "execution_failure": "any SQLite runtime error or timeout",
+    "filter": "WHERE present/absent or number-of-conditions mismatch, or official WHERE mismatch",
+    "generation_failure": "no ```sql block or the model call failed",
+    "group_having": "GROUP BY / HAVING present/absent mismatch or official GROUP mismatch",
+    "join": "different number of joins with the same tables, or an ambiguous-column error",
+    "nested_or_set": "nested SELECT or INTERSECT/UNION/EXCEPT mismatch, or official IUEN mismatch",
+    "order_limit": "ORDER BY / LIMIT present/absent mismatch or official ORDER mismatch",
+    "other": "a failure no rule explains (structure and clauses look the same)",
+    "schema_linking": "any column/table linking error (the four labels below)",
+    "syntax_or_format": "unparsable or rejected SQL",
+    "table_selection": "the set of tables read differs from the gold query",
+    "unknown_column": "SQLite error 'no such column': a column that does not exist where used",
+    "unknown_table": "SQLite error 'no such table'",
+    "values_or_literals": "official exact match (which ignores values) is 1 but EX is 0, or the prediction uses a literal the gold query does not (e.g. 'Haiti' vs 'haiti'; SQLite compares case-sensitively)",
+    "wrong_database": "not applicable: the database is given in this protocol (always 0)"
+  },
+  "runs": {
+    "grpo_zero_shot-bd85d0ad82": {
+      "ex_correct_em_wrong": 85,
+      "examples": {
+        "aggregation": [
+          {
+            "db_id": "car_1",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "official clause mismatch: GROUP BY/HAVING, ORDER BY; tables missing ['car_names'], extra ['model_list']; aggregates gold {} vs pred {'sum': 1}; GROUP BY ['model'] vs gold []; group_by extra",
+            "gold_sql": "SELECT T1.Model FROM CAR_NAMES AS T1 JOIN CARS_DATA AS T2 ON T1.MakeId  =  T2.Id ORDER BY T2.mpg DESC LIMIT 1;",
+            "id": "dev-0133",
+            "labels": [
+              "schema_linking",
+              "table_selection",
+              "aggregation",
+              "group_having",
+              "order_limit"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T2.Model FROM cars_data AS T1 JOIN model_list AS T2 ON T1.Id = T2.ModelId GROUP BY T2.Model ORDER BY SUM(T1.MPG) DESC LIMIT 1",
+            "question": "Which model saves the most gasoline? That is to say, have the maximum miles per gallon.",
+            "relevant_schema": "CREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          },
+          {
+            "db_id": "world_1",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "official clause mismatch: GROUP BY/HAVING, ORDER BY; aggregates gold {'count': 1} vs pred {}; columns not in gold ['percentage']; GROUP BY [] vs gold ['language']; group_by missing",
+            "gold_sql": "SELECT T2.Language FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T1.Continent  =  \"Asia\" GROUP BY T2.Language ORDER BY COUNT (*) DESC LIMIT 1",
+            "id": "dev-0756",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "aggregation",
+              "group_having",
+              "order_limit"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.Language FROM countrylanguage AS T1 JOIN country AS T2 ON T1.CountryCode = T2.Code WHERE T2.Continent = \"Asia\" ORDER BY T1.Percentage DESC LIMIT 1",
+            "question": "Which language is the most popular on the Asian continent?",
+            "relevant_schema": "CREATE TABLE country (\n  Code TEXT,\n  Name TEXT,\n  Continent TEXT,\n  Region TEXT,\n  SurfaceArea NUMBER,\n  IndepYear NUMBER,\n  Population NUMBER,\n  LifeExpectancy NUMBER,\n  GNP NUMBER,\n  GNPOld NUMBER,\n  LocalName TEXT,\n  GovernmentForm TEXT,\n  HeadOfState TEXT,\n  Capital NUMBER,\n  Code2 TEXT,\n  PRIMARY KEY (Code)\n);\n\nCREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode),\n  FOREIGN KEY (CountryCode) REFERENCES country(Code)\n);"
+          }
+        ],
+        "column_selection": [
+          {
+            "db_id": "world_1",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "official clause mismatch: SELECT columns, WHERE, INTERSECT/UNION/EXCEPT/nested; same tables, different number of joins; columns not in gold ['name'] (gold uses ['isofficial']); WHERE has 2 conditions, gold 4; set_operation missing",
+            "gold_sql": "SELECT * FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T2.Language  =  \"English\" AND IsOfficial  =  \"T\" UNION SELECT * FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T2.Language  =  \"Dutch\" AND IsOfficial  =  \"T\"",
+            "id": "dev-0755",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "join",
+              "filter",
+              "nested_or_set"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.Name FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T2.Language = \"English\" OR T2.Language = \"Dutch\"",
+            "question": "Which countries have either English or Dutch as an official language?",
+            "relevant_schema": "CREATE TABLE country (\n  Code TEXT,\n  Name TEXT,\n  Continent TEXT,\n  Region TEXT,\n  SurfaceArea NUMBER,\n  IndepYear NUMBER,\n  Population NUMBER,\n  LifeExpectancy NUMBER,\n  GNP NUMBER,\n  GNPOld NUMBER,\n  LocalName TEXT,\n  GovernmentForm TEXT,\n  HeadOfState TEXT,\n  Capital NUMBER,\n  Code2 TEXT,\n  PRIMARY KEY (Code)\n);\n\nCREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode),\n  FOREIGN KEY (CountryCode) REFERENCES country(Code)\n);"
+          },
+          {
+            "db_id": "network_1",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "official clause mismatch: INTERSECT/UNION/EXCEPT/nested; tables missing [], extra ['highschooler']; columns not in gold ['id'] (gold uses ['liked_id', 'student_id']); set_operation missing",
+            "gold_sql": "SELECT student_id FROM Friend INTERSECT SELECT liked_id FROM Likes",
+            "id": "dev-0898",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "table_selection",
+              "nested_or_set"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.id FROM Highschooler AS T1 JOIN Friend AS T2 ON T1.id = T2.student_id JOIN Likes AS T3 ON T3.liked_id = T2.friend_id",
+            "question": "Show the ids of high schoolers who have friends and are also liked by someone else.",
+            "relevant_schema": "CREATE TABLE Friend (\n  student_id NUMBER,\n  friend_id NUMBER,\n  PRIMARY KEY (student_id)\n);\n\nCREATE TABLE Likes (\n  student_id NUMBER,\n  liked_id NUMBER,\n  PRIMARY KEY (student_id)\n);"
+          }
+        ],
+        "empty_result": [
+          {
+            "db_id": "cre_Doc_Template_Mgt",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "tables missing [], extra ['paragraphs']",
+            "gold_sql": "SELECT document_name ,  template_id FROM Documents WHERE Document_Description LIKE \"%w%\"",
+            "id": "dev-0302",
+            "labels": [
+              "schema_linking",
+              "table_selection",
+              "empty_result"
+            ],
+            "outcome": "empty_result",
+            "pred_sql": "SELECT T1.document_name , T1.template_id FROM Documents AS T1 JOIN Paragraphs AS T2 ON T1.document_id = T2.document_id WHERE T1.document_description LIKE '%w%'",
+            "question": "Return the names and template ids for documents that contain the letter w in their description.",
+            "relevant_schema": "CREATE TABLE Documents (\n  Document_ID NUMBER,\n  Template_ID NUMBER,\n  Document_Name TEXT,\n  Document_Description TEXT,\n  Other_Details TEXT,\n  PRIMARY KEY (Document_ID)\n);"
+          },
+          {
+            "db_id": "student_transcripts_tracking",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "same structure as gold (EM ignores values): wrong values or row order; literals gold ['Bachelor'] vs pred ['Bachelors']",
+            "gold_sql": "SELECT DISTINCT T1.first_name ,  T1.middle_name ,  T1.last_name FROM Students AS T1 JOIN Student_Enrolment AS T2 ON T1.student_id  =  T2.student_id JOIN Degree_Programs AS T3 ON T2.degree_program_id  =  T3.degree_program_id WHERE T3.degree_summary_name  =  'Bachelor'",
+            "id": "dev-0536",
+            "labels": [
+              "values_or_literals",
+              "empty_result"
+            ],
+            "outcome": "empty_result",
+            "pred_sql": "SELECT T1.first_name , T1.middle_name , T1.last_name FROM Students AS T1 JOIN Student_Enrolment AS T2 ON T1.student_id = T2.student_id JOIN Degree_Programs AS T3 ON T2.degree_program_id = T3.degree_program_id WHERE T3.degree_summary_name = \"Bachelors\"",
+            "question": "What are the first, middle, and last names for everybody enrolled in a Bachelors program?",
+            "relevant_schema": "CREATE TABLE Degree_Programs (\n  degree_program_id NUMBER,\n  department_id NUMBER,\n  degree_summary_name TEXT,\n  degree_summary_description TEXT,\n  other_details TEXT,\n  PRIMARY KEY (degree_program_id)\n);\n\nCREATE TABLE Students (\n  student_id NUMBER,\n  current_address_id NUMBER,\n  permanent_address_id NUMBER,\n  first_name TEXT,\n  middle_name TEXT,\n  last_name TEXT,\n  cell_mobile_number TEXT,\n  email_address TEXT,\n  ssn TEXT,\n  date_first_registered TIME,\n  date_left TIME,\n  other_student_details TEXT,\n  PRIMARY KEY (student_id)\n);\n\nCREATE TABLE Student_Enrolment (\n  student_enrolment_id NUMBER,\n  degree_program_id NUMBER,\n  semester_id NUMBER,\n  student_id NUMBER,\n  other_details TEXT,\n  PRIMARY KEY (student_enrolment_id),\n  FOREIGN KEY (student_id) REFERENCES Students(student_id),\n  FOREIGN KEY (degree_program_id) REFERENCES Degree_Programs(degree_program_id)\n);"
+          }
+        ],
+        "execution_failure": [
+          {
+            "db_id": "world_1",
+            "difficulty": "hard",
+            "error": "no such column: T1.Code",
+            "explanation": "no such column: T1.Code; same tables, different number of joins; columns not in gold ['code', 'countrycode'] (gold uses ['isofficial']); WHERE has 4 conditions, gold 3; nested_select extra",
+            "gold_sql": "SELECT DISTINCT T3.Name FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode JOIN city AS T3 ON T1.Code  =  T3.CountryCode WHERE T2.IsOfficial  =  'T' AND T2.Language  =  'Chinese' AND T1.Continent  =  \"Asia\"",
+            "id": "dev-0787",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "join",
+              "filter",
+              "nested_or_set",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT DISTINCT T1.Name FROM city AS T1 JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T2.Language = \"Chinese\" AND T1.CountryCode IN (SELECT Code FROM country WHERE Continent = \"Asia\")",
+            "question": "Return the different names of cities that are in Asia and for which Chinese is the official language.",
+            "relevant_schema": "CREATE TABLE city (\n  ID NUMBER,\n  Name TEXT,\n  CountryCode TEXT,\n  District TEXT,\n  Population NUMBER,\n  PRIMARY KEY (ID),\n  FOREIGN KEY (CountryCode) REFERENCES country(Code)\n);\n\nCREATE TABLE country (\n  Code TEXT,\n  Name TEXT,\n  Continent TEXT,\n  Region TEXT,\n  SurfaceArea NUMBER,\n  IndepYear NUMBER,\n  Population NUMBER,\n  LifeExpectancy NUMBER,\n  GNP NUMBER,\n  GNPOld NUMBER,\n  LocalName TEXT,\n  GovernmentForm TEXT,\n  HeadOfState TEXT,\n  Capital NUMBER,\n  Code2 TEXT,\n  PRIMARY KEY (Code)\n);\n\nCREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode),\n  FOREIGN KEY (CountryCode) REFERENCES country(Code)\n);"
+          },
+          {
+            "db_id": "dog_kennels",
+            "difficulty": "extra",
+            "error": "SELECTs to the left and right of EXCEPT do not have the same number of result columns",
+            "explanation": "official clause mismatch: INTERSECT/UNION/EXCEPT/nested; same tables, different number of joins",
+            "gold_sql": "SELECT professional_id ,  role_code ,  email_address FROM Professionals EXCEPT SELECT T1.professional_id ,  T1.role_code ,  T1.email_address FROM Professionals AS T1 JOIN Treatments AS T2 ON T1.professional_id  =  T2.professional_id",
+            "id": "dev-0928",
+            "labels": [
+              "join",
+              "nested_or_set",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT professional_id , role_code , email_address FROM professionals EXCEPT SELECT professional_id FROM treatments",
+            "question": "Which professional did not operate any treatment on dogs? List the professional's id, role and email.",
+            "relevant_schema": "CREATE TABLE Professionals (\n  professional_id NUMBER,\n  role_code TEXT,\n  first_name TEXT,\n  street TEXT,\n  city TEXT,\n  state TEXT,\n  zip_code TEXT,\n  last_name TEXT,\n  email_address TEXT,\n  home_phone TEXT,\n  cell_number TEXT,\n  PRIMARY KEY (professional_id)\n);\n\nCREATE TABLE Treatments (\n  treatment_id NUMBER,\n  dog_id NUMBER,\n  professional_id NUMBER,\n  treatment_type_code TEXT,\n  date_of_treatment TIME,\n  cost_of_treatment NUMBER,\n  PRIMARY KEY (treatment_id),\n  FOREIGN KEY (professional_id) REFERENCES Professionals(professional_id)\n);"
+          }
+        ],
+        "filter": [
+          {
+            "db_id": "pets_1",
+            "difficulty": "medium",
+            "error": "no such column: pet_type",
+            "explanation": "no such column: pet_type; aggregates gold {} vs pred {'min': 1}; columns not in gold ['pet_type']; literals gold ['1'] vs pred ['dog']; WHERE has 2 conditions, gold 0; where extra; order_by/limit missing; nested_select extra",
+            "gold_sql": "SELECT weight FROM pets ORDER BY pet_age LIMIT 1",
+            "id": "dev-0047",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "aggregation",
+              "filter",
+              "order_limit",
+              "nested_or_set",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT weight FROM Pets WHERE pet_age = (SELECT min(pet_age) FROM pets) AND pet_type = \"dog\"",
+            "question": "Find the weight of the youngest dog.",
+            "relevant_schema": "CREATE TABLE Pets (\n  PetID NUMBER,\n  PetType TEXT,\n  pet_age NUMBER,\n  weight NUMBER,\n  PRIMARY KEY (PetID)\n);"
+          },
+          {
+            "db_id": "tvshow",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE, INTERSECT/UNION/EXCEPT/nested; same tables, different number of joins; set_operation missing",
+            "gold_sql": "SELECT T1.series_name ,  T1.country FROM TV_Channel AS T1 JOIN cartoon AS T2 ON T1.id = T2.Channel WHERE T2.directed_by  =  'Michael Chang' INTERSECT SELECT T1.series_name ,  T1.country FROM TV_Channel AS T1 JOIN cartoon AS T2 ON T1.id = T2.Channel WHERE T2.directed_by  =  'Ben Jones'",
+            "id": "dev-0637",
+            "labels": [
+              "join",
+              "filter",
+              "nested_or_set",
+              "empty_result"
+            ],
+            "outcome": "empty_result",
+            "pred_sql": "SELECT T1.series_name , T1.Country FROM TV_channel AS T1 JOIN Cartoon AS T2 ON T1.id = T2.Channel WHERE T2.Directed_by = \"Ben Jones\" AND T2.Directed_by = \"Michael Chang\"",
+            "question": "Find the series name and country of the tv channel that is playing some cartoons directed by Ben Jones and Michael Chang?",
+            "relevant_schema": "CREATE TABLE TV_Channel (\n  id TEXT,\n  series_name TEXT,\n  Country TEXT,\n  Language TEXT,\n  Content TEXT,\n  Pixel_aspect_ratio_PAR TEXT,\n  Hight_definition_TV TEXT,\n  Pay_per_view_PPV TEXT,\n  Package_Option TEXT,\n  PRIMARY KEY (id)\n);\n\nCREATE TABLE Cartoon (\n  id NUMBER,\n  Title TEXT,\n  Directed_by TEXT,\n  Written_by TEXT,\n  Original_air_date TEXT,\n  Production_code NUMBER,\n  Channel TEXT,\n  PRIMARY KEY (id),\n  FOREIGN KEY (Channel) REFERENCES TV_Channel(id)\n);"
+          }
+        ],
+        "group_having": [
+          {
+            "db_id": "car_1",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "official clause mismatch: GROUP BY/HAVING, ORDER BY; tables missing ['car_names'], extra ['model_list']; aggregates gold {} vs pred {'sum': 1}; GROUP BY ['model'] vs gold []; group_by extra",
+            "gold_sql": "SELECT T1.Model FROM CAR_NAMES AS T1 JOIN CARS_DATA AS T2 ON T1.MakeId  =  T2.Id ORDER BY T2.mpg DESC LIMIT 1;",
+            "id": "dev-0133",
+            "labels": [
+              "schema_linking",
+              "table_selection",
+              "aggregation",
+              "group_having",
+              "order_limit"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T2.Model FROM cars_data AS T1 JOIN model_list AS T2 ON T1.Id = T2.ModelId GROUP BY T2.Model ORDER BY SUM(T1.MPG) DESC LIMIT 1",
+            "question": "Which model saves the most gasoline? That is to say, have the maximum miles per gallon.",
+            "relevant_schema": "CREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          },
+          {
+            "db_id": "world_1",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "official clause mismatch: SELECT columns, GROUP BY/HAVING, ORDER BY; tables missing [], extra ['country']; aggregates gold {'max': 1} vs pred {}; columns not in gold ['code'] (gold uses ['countrycode']); SELECT has 1 expressions, gold 2; GROUP BY [] vs gold ['countrycode']; literals gold ['Spanish'] vs pred ['1', 'Spanish']; group_by missing; order_by/limit extra",
+            "gold_sql": "SELECT CountryCode ,  max(Percentage) FROM countrylanguage WHERE LANGUAGE  =  \"Spanish\" GROUP BY CountryCode",
+            "id": "dev-0820",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "table_selection",
+              "aggregation",
+              "group_having",
+              "order_limit",
+              "values_or_literals"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.code FROM country AS T1 JOIN countrylanguage AS T2 ON T1.code = T2.countrycode WHERE T2.language = \"Spanish\" ORDER BY T2.percentage DESC LIMIT 1",
+            "question": "What are the codes of countries where Spanish is spoken by the largest percentage of people?",
+            "relevant_schema": "CREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode)\n);"
+          }
+        ],
+        "join": [
+          {
+            "db_id": "pets_1",
+            "difficulty": "hard",
+            "error": "no such column: T2.pet_type",
+            "explanation": "no such column: T2.pet_type; same tables, different number of joins; columns not in gold ['pet_type'] (gold uses ['pettype']); literals gold ['cat'] vs pred ['Cat']",
+            "gold_sql": "SELECT stuid FROM student EXCEPT SELECT T1.stuid FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'cat'",
+            "id": "dev-0063",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "join",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT StuID FROM Student EXCEPT SELECT StuID FROM Has_Pet AS T1 JOIN Pets AS T2 ON T1.PetID = T2.PetID WHERE T2.pet_type = \"Cat\"",
+            "question": "Find the id of students who do not have a cat pet.",
+            "relevant_schema": "CREATE TABLE Student (\n  StuID NUMBER,\n  LName TEXT,\n  Fname TEXT,\n  Age NUMBER,\n  Sex TEXT,\n  Major NUMBER,\n  Advisor NUMBER,\n  city_code TEXT,\n  PRIMARY KEY (StuID)\n);\n\nCREATE TABLE Has_Pet (\n  StuID NUMBER,\n  PetID NUMBER,\n  FOREIGN KEY (StuID) REFERENCES Student(StuID),\n  FOREIGN KEY (PetID) REFERENCES Pets(PetID)\n);\n\nCREATE TABLE Pets (\n  PetID NUMBER,\n  PetType TEXT,\n  pet_age NUMBER,\n  weight NUMBER,\n  PRIMARY KEY (PetID)\n);"
+          },
+          {
+            "db_id": "dog_kennels",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "official clause mismatch: GROUP BY/HAVING, INTERSECT/UNION/EXCEPT/nested; same tables, different number of joins; aggregates gold {'count': 1} vs pred {'count': 2}; literals gold ['2', 'Indiana'] vs pred ['1', '2', 'IN']",
+            "gold_sql": "SELECT professional_id ,  last_name ,  cell_number FROM Professionals WHERE state  =  'Indiana' UNION SELECT T1.professional_id ,  T1.last_name ,  T1.cell_number FROM Professionals AS T1 JOIN Treatments AS T2 ON T1.professional_id  =  T2.professional_id GROUP BY T1.professional_id HAVING count(*)  >  2",
+            "id": "dev-0923",
+            "labels": [
+              "join",
+              "aggregation",
+              "group_having",
+              "nested_or_set",
+              "values_or_literals"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.professional_id , T1.last_name , T1.cell_number FROM Professionals AS T1 JOIN Treatments AS T2 ON T1.professional_id = T2.professional_id WHERE T1.state = \"IN\" GROUP BY T1.professional_id HAVING count(*) > 2 UNION SELECT T1.professional_id , T1.last_name , T1.cell_number FROM Professionals AS T1 JOIN Treatments AS T2 ON T1.professional_id = T2.professional_id GROUP BY T1.professional_id HAVING count(*) = 1",
+            "question": "Find the id, last name and cell phone of the professionals who live in the state of Indiana or have performed more than two treatments.",
+            "relevant_schema": "CREATE TABLE Professionals (\n  professional_id NUMBER,\n  role_code TEXT,\n  first_name TEXT,\n  street TEXT,\n  city TEXT,\n  state TEXT,\n  zip_code TEXT,\n  last_name TEXT,\n  email_address TEXT,\n  home_phone TEXT,\n  cell_number TEXT,\n  PRIMARY KEY (professional_id)\n);\n\nCREATE TABLE Treatments (\n  treatment_id NUMBER,\n  dog_id NUMBER,\n  professional_id NUMBER,\n  treatment_type_code TEXT,\n  date_of_treatment TIME,\n  cost_of_treatment NUMBER,\n  PRIMARY KEY (treatment_id),\n  FOREIGN KEY (professional_id) REFERENCES Professionals(professional_id)\n);"
+          }
+        ],
+        "nested_or_set": [
+          {
+            "db_id": "pets_1",
+            "difficulty": "extra",
+            "error": "no such column: T3.pet_type",
+            "explanation": "no such column: T3.pet_type; columns not in gold ['pet_type'] (gold uses ['pettype', 'stuid']); literals gold ['cat', 'dog'] vs pred ['Cat', 'Dog']; WHERE has 2 conditions, gold 6; nested_select/set_operation missing",
+            "gold_sql": "SELECT T1.fname ,  T1.age FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'dog' AND T1.stuid NOT IN (SELECT T1.stuid FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'cat')",
+            "id": "dev-0065",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "filter",
+              "nested_or_set",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT DISTINCT T1.Fname , T1.age FROM Student AS T1 JOIN Has_Pet AS T2 ON T1.StuID = T2.StuID JOIN Pets AS T3 ON T2.PetID = T3.PetID WHERE T3.pet_type = \"Dog\" EXCEPT SELECT DISTINCT T1.Fname , T1.age FROM Student AS T1 JOIN Has_Pet AS T2 ON T1.StuID = T2.StuID JOIN Pets AS T3 ON T2.PetID = T3.PetID WHERE T3.pet_type = \"Cat\"",
+            "question": "Find the first name and age of students who have a dog but do not have a cat as a pet.",
+            "relevant_schema": "CREATE TABLE Student (\n  StuID NUMBER,\n  LName TEXT,\n  Fname TEXT,\n  Age NUMBER,\n  Sex TEXT,\n  Major NUMBER,\n  Advisor NUMBER,\n  city_code TEXT,\n  PRIMARY KEY (StuID)\n);\n\nCREATE TABLE Has_Pet (\n  StuID NUMBER,\n  PetID NUMBER,\n  FOREIGN KEY (StuID) REFERENCES Student(StuID),\n  FOREIGN KEY (PetID) REFERENCES Pets(PetID)\n);\n\nCREATE TABLE Pets (\n  PetID NUMBER,\n  PetType TEXT,\n  pet_age NUMBER,\n  weight NUMBER,\n  PRIMARY KEY (PetID)\n);"
+          },
+          {
+            "db_id": "car_1",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE, INTERSECT/UNION/EXCEPT/nested; tables missing ['continents'], extra []; literals gold ['3', 'europe'] vs pred ['3', 'Europe']; set_operation extra",
+            "gold_sql": "SELECT T1.CountryName FROM COUNTRIES AS T1 JOIN CONTINENTS AS T2 ON T1.Continent  =  T2.ContId JOIN CAR_MAKERS AS T3 ON T1.CountryId  =  T3.Country WHERE T2.Continent  =  'europe' GROUP BY T1.CountryName HAVING count(*)  >=  3;",
+            "id": "dev-0129",
+            "labels": [
+              "schema_linking",
+              "table_selection",
+              "filter",
+              "nested_or_set",
+              "values_or_literals",
+              "empty_result"
+            ],
+            "outcome": "empty_result",
+            "pred_sql": "SELECT T1.CountryName FROM countries AS T1 JOIN car_makers AS T2 ON T1.CountryId = T2.Country GROUP BY T1.CountryName HAVING count(*) >= 3 INTERSECT SELECT T1.CountryName FROM countries AS T1 JOIN car_makers AS T2 ON T1.CountryId = T2.Country WHERE T1.Continent = \"Europe\"",
+            "question": "Which countries in europe have at least 3 car manufacturers?",
+            "relevant_schema": "CREATE TABLE continents (\n  ContId NUMBER,\n  Continent TEXT,\n  PRIMARY KEY (ContId)\n);\n\nCREATE TABLE countries (\n  CountryId NUMBER,\n  CountryName TEXT,\n  Continent NUMBER,\n  PRIMARY KEY (CountryId),\n  FOREIGN KEY (Continent) REFERENCES continents(ContId)\n);\n\nCREATE TABLE car_makers (\n  Id NUMBER,\n  Maker TEXT,\n  FullName TEXT,\n  Country TEXT,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Country) REFERENCES countries(CountryId)\n);"
+          }
+        ],
+        "order_limit": [
+          {
+            "db_id": "world_1",
+            "difficulty": "medium",
+            "error": "near \"GROUP\": syntax error",
+            "explanation": "official clause mismatch: SELECT columns, GROUP BY/HAVING, ORDER BY; aggregates gold {'max': 1} vs pred {}; SELECT has 2 expressions, gold 3; literals gold [] vs pred ['1']; order_by/limit extra",
+            "gold_sql": "SELECT LANGUAGE ,  CountryCode ,  max(Percentage) FROM countrylanguage GROUP BY CountryCode",
+            "id": "dev-0816",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "aggregation",
+              "group_having",
+              "order_limit",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT CountryCode , Language FROM countrylanguage ORDER BY Percentage DESC LIMIT 1 GROUP BY CountryCode",
+            "question": "What is the language spoken by the largest percentage of people in each country?",
+            "relevant_schema": "CREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode)\n);"
+          },
+          {
+            "db_id": "world_1",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "official clause mismatch: SELECT columns, GROUP BY/HAVING, ORDER BY; aggregates gold {'max': 1} vs pred {}; SELECT has 2 expressions, gold 3; GROUP BY [] vs gold ['countrycode']; literals gold [] vs pred ['1']; group_by missing; order_by/limit extra",
+            "gold_sql": "SELECT LANGUAGE ,  CountryCode ,  max(Percentage) FROM countrylanguage GROUP BY CountryCode",
+            "id": "dev-0817",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "aggregation",
+              "group_having",
+              "order_limit",
+              "values_or_literals"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT CountryCode , Language FROM countrylanguage ORDER BY Percentage DESC LIMIT 1",
+            "question": "What are the country codes of the different countries, and what are the languages spoken by the greatest percentage of people for each?",
+            "relevant_schema": "CREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode)\n);"
+          }
+        ],
+        "schema_linking": [
+          {
+            "db_id": "car_1",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "tables missing [], extra ['car_names']; literals gold ['usa'] vs pred ['United States']",
+            "gold_sql": "SELECT count(*) FROM MODEL_LIST AS T1 JOIN CAR_MAKERS AS T2 ON T1.Maker  =  T2.Id JOIN COUNTRIES AS T3 ON T2.Country  =  T3.CountryId WHERE T3.CountryName  =  'usa';",
+            "id": "dev-0116",
+            "labels": [
+              "schema_linking",
+              "table_selection",
+              "values_or_literals"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT count(*) FROM car_makers AS T1 JOIN model_list AS T2 ON T1.id = T2.maker JOIN car_names AS T3 ON T3.makeid = T2.modelid JOIN countries AS T4 ON T4.countryid = T1.country WHERE T4.countryname = \"United States\"",
+            "question": "What is the count of the car models produced in the United States?",
+            "relevant_schema": "CREATE TABLE countries (\n  CountryId NUMBER,\n  CountryName TEXT,\n  Continent NUMBER,\n  PRIMARY KEY (CountryId)\n);\n\nCREATE TABLE car_makers (\n  Id NUMBER,\n  Maker TEXT,\n  FullName TEXT,\n  Country TEXT,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Country) REFERENCES countries(CountryId)\n);\n\nCREATE TABLE model_list (\n  ModelId NUMBER,\n  Maker NUMBER,\n  Model TEXT,\n  PRIMARY KEY (ModelId),\n  FOREIGN KEY (Maker) REFERENCES car_makers(Id)\n);"
+          },
+          {
+            "db_id": "poker_player",
+            "difficulty": "medium",
+            "error": "no such column: Height",
+            "explanation": "no such column: Height; tables missing ['people'], extra []",
+            "gold_sql": "SELECT avg(T2.Earnings) FROM people AS T1 JOIN poker_player AS T2 ON T1.People_ID  =  T2.People_ID WHERE T1.Height  >  200",
+            "id": "dev-0669",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "table_selection",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT avg(Earnings) FROM poker_player WHERE Height > 200",
+            "question": "What is the average earnings of poker players with height higher than 200?",
+            "relevant_schema": "CREATE TABLE poker_player (\n  Poker_Player_ID NUMBER,\n  People_ID NUMBER,\n  Final_Table_Made NUMBER,\n  Best_Finish NUMBER,\n  Money_Rank NUMBER,\n  Earnings NUMBER,\n  PRIMARY KEY (Poker_Player_ID),\n  FOREIGN KEY (People_ID) REFERENCES people(People_ID)\n);\n\nCREATE TABLE people (\n  People_ID NUMBER,\n  Nationality TEXT,\n  Name TEXT,\n  Birth_Date TEXT,\n  Height NUMBER,\n  PRIMARY KEY (People_ID)\n);"
+          }
+        ],
+        "syntax_or_format": [
+          {
+            "db_id": "student_transcripts_tracking",
+            "difficulty": "extra",
+            "error": "parse error: Invalid expression / Unexpected token. Line 1, Col: 131.",
+            "explanation": "syntax_error: parse error: Invalid expression / Unexpected token. Line 1, Col: 131.",
+            "gold_sql": "SELECT T1.semester_name ,  T1.semester_id FROM Semesters AS T1 JOIN Student_Enrolment AS T2 ON T1.semester_id  =  T2.semester_id GROUP BY T1.semester_id ORDER BY count(*) DESC LIMIT 1",
+            "id": "dev-0529",
+            "labels": [
+              "syntax_or_format"
+            ],
+            "outcome": "syntax_error",
+            "pred_sql": "SELECT T1.semester_name , T1.semester_id FROM SEMesters AS T1 JOIN STUDENTS AS T2 ON T1.semester_id = T2.date_first_registered YEAR GROUP BY T1.semester_id ORDER BY count(*) DESC LIMIT 1",
+            "question": "What is the semester which most student registered in? Show both the name and the id.",
+            "relevant_schema": "CREATE TABLE Semesters (\n  semester_id NUMBER,\n  semester_name TEXT,\n  semester_description TEXT,\n  other_details TEXT,\n  PRIMARY KEY (semester_id)\n);\n\nCREATE TABLE Student_Enrolment (\n  student_enrolment_id NUMBER,\n  degree_program_id NUMBER,\n  semester_id NUMBER,\n  student_id NUMBER,\n  other_details TEXT,\n  PRIMARY KEY (student_enrolment_id),\n  FOREIGN KEY (semester_id) REFERENCES Semesters(semester_id)\n);"
+          }
+        ],
+        "table_selection": [
+          {
+            "db_id": "car_1",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "tables missing ['car_names'], extra ['model_list']",
+            "gold_sql": "SELECT T1.model FROM CAR_NAMES AS T1 JOIN CARS_DATA AS T2 ON T1.MakeId  =  T2.Id WHERE T2.Weight  <  (SELECT avg(Weight) FROM CARS_DATA)",
+            "id": "dev-0097",
+            "labels": [
+              "schema_linking",
+              "table_selection"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T2.Model FROM cars_data AS T1 JOIN model_list AS T2 ON T1.Id = T2.ModelId WHERE T1.Weight < (SELECT avg(Weight) FROM cars_data)",
+            "question": "Find the model of the car whose weight is below the average weight.",
+            "relevant_schema": "CREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          },
+          {
+            "db_id": "world_1",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "tables missing [], extra ['country']; columns not in gold ['code'] (gold uses ['countrycode']); literals gold ['English'] vs pred ['english']; WHERE has 3 conditions, gold 1; nested_select/set_operation extra",
+            "gold_sql": "SELECT CountryCode FROM countrylanguage EXCEPT SELECT CountryCode FROM countrylanguage WHERE LANGUAGE  =  \"English\"",
+            "id": "dev-0778",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "table_selection",
+              "filter",
+              "nested_or_set",
+              "values_or_literals",
+              "empty_result"
+            ],
+            "outcome": "empty_result",
+            "pred_sql": "SELECT code FROM country WHERE code != (SELECT code FROM countrylanguage WHERE language = \"english\")",
+            "question": "What are the country codes for countries that do not speak English?",
+            "relevant_schema": "CREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode)\n);"
+          }
+        ],
+        "unknown_column": [
+          {
+            "db_id": "pets_1",
+            "difficulty": "medium",
+            "error": "no such column: pet_type",
+            "explanation": "no such column: pet_type; aggregates gold {} vs pred {'min': 1}; columns not in gold ['pet_type']; literals gold ['1'] vs pred ['dog']; WHERE has 2 conditions, gold 0; where extra; order_by/limit missing; nested_select extra",
+            "gold_sql": "SELECT weight FROM pets ORDER BY pet_age LIMIT 1",
+            "id": "dev-0047",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "aggregation",
+              "filter",
+              "order_limit",
+              "nested_or_set",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT weight FROM Pets WHERE pet_age = (SELECT min(pet_age) FROM pets) AND pet_type = \"dog\"",
+            "question": "Find the weight of the youngest dog.",
+            "relevant_schema": "CREATE TABLE Pets (\n  PetID NUMBER,\n  PetType TEXT,\n  pet_age NUMBER,\n  weight NUMBER,\n  PRIMARY KEY (PetID)\n);"
+          },
+          {
+            "db_id": "pets_1",
+            "difficulty": "extra",
+            "error": "no such column: T3.pet_type",
+            "explanation": "no such column: T3.pet_type; columns not in gold ['pet_type'] (gold uses ['pettype', 'stuid']); literals gold ['cat', 'dog'] vs pred ['Cat', 'Dog']; WHERE has 2 conditions, gold 6; nested_select/set_operation missing",
+            "gold_sql": "SELECT T1.fname ,  T1.age FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'dog' AND T1.stuid NOT IN (SELECT T1.stuid FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'cat')",
+            "id": "dev-0065",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "filter",
+              "nested_or_set",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT DISTINCT T1.Fname , T1.age FROM Student AS T1 JOIN Has_Pet AS T2 ON T1.StuID = T2.StuID JOIN Pets AS T3 ON T2.PetID = T3.PetID WHERE T3.pet_type = \"Dog\" EXCEPT SELECT DISTINCT T1.Fname , T1.age FROM Student AS T1 JOIN Has_Pet AS T2 ON T1.StuID = T2.StuID JOIN Pets AS T3 ON T2.PetID = T3.PetID WHERE T3.pet_type = \"Cat\"",
+            "question": "Find the first name and age of students who have a dog but do not have a cat as a pet.",
+            "relevant_schema": "CREATE TABLE Student (\n  StuID NUMBER,\n  LName TEXT,\n  Fname TEXT,\n  Age NUMBER,\n  Sex TEXT,\n  Major NUMBER,\n  Advisor NUMBER,\n  city_code TEXT,\n  PRIMARY KEY (StuID)\n);\n\nCREATE TABLE Has_Pet (\n  StuID NUMBER,\n  PetID NUMBER,\n  FOREIGN KEY (StuID) REFERENCES Student(StuID),\n  FOREIGN KEY (PetID) REFERENCES Pets(PetID)\n);\n\nCREATE TABLE Pets (\n  PetID NUMBER,\n  PetType TEXT,\n  pet_age NUMBER,\n  weight NUMBER,\n  PRIMARY KEY (PetID)\n);"
+          }
+        ],
+        "values_or_literals": [
+          {
+            "db_id": "car_1",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "same structure as gold (EM ignores values): wrong values or row order; literals gold ['france'] vs pred ['France']",
+            "gold_sql": "SELECT count(*) FROM CAR_MAKERS AS T1 JOIN COUNTRIES AS T2 ON T1.Country  =  T2.CountryId WHERE T2.CountryName  =  'france';",
+            "id": "dev-0113",
+            "labels": [
+              "values_or_literals"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT count(*) FROM car_makers AS T1 JOIN countries AS T2 ON T1.Country = T2.CountryId WHERE T2.CountryName = \"France\"",
+            "question": "How many car makers are there in france?",
+            "relevant_schema": "CREATE TABLE countries (\n  CountryId NUMBER,\n  CountryName TEXT,\n  Continent NUMBER,\n  PRIMARY KEY (CountryId)\n);\n\nCREATE TABLE car_makers (\n  Id NUMBER,\n  Maker TEXT,\n  FullName TEXT,\n  Country TEXT,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Country) REFERENCES countries(CountryId)\n);"
+          },
+          {
+            "db_id": "car_1",
+            "difficulty": "extra",
+            "error": "no such column: T2.Weight",
+            "explanation": "no such column: T2.Weight; tables missing ['cars_data'], extra []; columns not in gold ['maker'] (gold uses ['fullname']); literals gold ['3500', 'Ford Motor Company'] vs pred ['3500', 'Ford']; set_operation extra",
+            "gold_sql": "SELECT DISTINCT T1.model FROM MODEL_LIST AS T1 JOIN CAR_NAMES AS T2 ON T1.Model  =  T2.Model JOIN CARS_DATA AS T3 ON T2.MakeId  =  T3.Id JOIN CAR_MAKERS AS T4 ON T1.Maker  =  T4.Id WHERE T3.weight  <  3500 AND T4.FullName != 'Ford Motor Company';",
+            "id": "dev-0172",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "table_selection",
+              "nested_or_set",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT DISTINCT T1.Model FROM model_list AS T1 JOIN car_names AS T2 ON T1.Model = T2.Model WHERE T2.Weight < 3500 EXCEPT SELECT DISTINCT T1.Model FROM model_list AS T1 JOIN car_names AS T2 ON T1.Model = T2.Model JOIN car_makers AS T3 ON T3.Id = T1.Maker WHERE T3.Maker = \"Ford\"",
+            "question": "What are the different models wthat are lighter than 3500 but were not built by the Ford Motor Company?",
+            "relevant_schema": "CREATE TABLE car_makers (\n  Id NUMBER,\n  Maker TEXT,\n  FullName TEXT,\n  Country TEXT,\n  PRIMARY KEY (Id)\n);\n\nCREATE TABLE model_list (\n  ModelId NUMBER,\n  Maker NUMBER,\n  Model TEXT,\n  PRIMARY KEY (ModelId),\n  FOREIGN KEY (Maker) REFERENCES car_makers(Id)\n);\n\nCREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId),\n  FOREIGN KEY (Model) REFERENCES model_list(Model)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          }
+        ]
+      },
+      "label_share_of_failures": {
+        "aggregation": 0.1673,
+        "column_selection": 0.4373,
+        "empty_result": 0.1597,
+        "execution_failure": 0.2776,
+        "filter": 0.3118,
+        "generation_failure": 0.0,
+        "group_having": 0.1407,
+        "join": 0.1027,
+        "nested_or_set": 0.2357,
+        "order_limit": 0.1483,
+        "other": 0.0,
+        "schema_linking": 0.6616,
+        "syntax_or_format": 0.0038,
+        "table_selection": 0.3992,
+        "unknown_column": 0.2624,
+        "unknown_table": 0.0,
+        "values_or_literals": 0.3194,
+        "wrong_database": 0.0
+      },
+      "labels": {
+        "aggregation": 44,
+        "column_selection": 115,
+        "empty_result": 42,
+        "execution_failure": 73,
+        "filter": 82,
+        "generation_failure": 0,
+        "group_having": 37,
+        "join": 27,
+        "nested_or_set": 62,
+        "order_limit": 39,
+        "other": 0,
+        "schema_linking": 174,
+        "syntax_or_format": 1,
+        "table_selection": 105,
+        "unknown_column": 69,
+        "unknown_table": 0,
+        "values_or_literals": 84,
+        "wrong_database": 0
+      },
+      "n_failures": 263,
+      "n_items": 1034
+    },
+    "sft_zero_shot-9b5596c524": {
+      "ex_correct_em_wrong": 86,
+      "examples": {
+        "aggregation": [
+          {
+            "db_id": "concert_singer",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE; tables missing ['concert'], extra []; aggregates gold {'count': 1} vs pred {'count': 1, 'max': 1}; order_by/limit missing",
+            "gold_sql": "select count(*) from concert where stadium_id = (select stadium_id from stadium order by capacity desc limit 1)",
+            "id": "dev-0043",
+            "labels": [
+              "schema_linking",
+              "table_selection",
+              "aggregation",
+              "filter",
+              "order_limit"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT count(*) FROM stadium WHERE capacity = (SELECT max(capacity) FROM stadium)",
+            "question": "Find the number of concerts happened in the stadium with the highest capacity .",
+            "relevant_schema": "CREATE TABLE stadium (\n  Stadium_ID NUMBER,\n  Location TEXT,\n  Name TEXT,\n  Capacity NUMBER,\n  Highest NUMBER,\n  Lowest NUMBER,\n  Average NUMBER,\n  PRIMARY KEY (Stadium_ID)\n);\n\nCREATE TABLE concert (\n  concert_ID NUMBER,\n  concert_Name TEXT,\n  Theme TEXT,\n  Stadium_ID TEXT,\n  Year TEXT,\n  PRIMARY KEY (concert_ID),\n  FOREIGN KEY (Stadium_ID) REFERENCES stadium(Stadium_ID)\n);"
+          },
+          {
+            "db_id": "student_transcripts_tracking",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE, ORDER BY; tables missing [], extra ['student_enrolment']; aggregates gold {} vs pred {'max': 1}; columns not in gold ['semester_id'] (gold uses ['date_left']); WHERE has 1 conditions, gold 0; where extra; order_by/limit missing; nested_select extra",
+            "gold_sql": "SELECT first_name ,  middle_name ,  last_name FROM Students ORDER BY date_left ASC LIMIT 1",
+            "id": "dev-0558",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "table_selection",
+              "aggregation",
+              "filter",
+              "order_limit",
+              "nested_or_set"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.first_name , T1.middle_name , T1.last_name FROM Students AS T1 JOIN Student_Enrolment AS T2 ON T1.student_id = T2.student_id WHERE T2.semester_id = (SELECT max(semester_id) FROM Student_Enrolment)",
+            "question": "What is the first, middle, and last name of the earliest school graduate?",
+            "relevant_schema": "CREATE TABLE Students (\n  student_id NUMBER,\n  current_address_id NUMBER,\n  permanent_address_id NUMBER,\n  first_name TEXT,\n  middle_name TEXT,\n  last_name TEXT,\n  cell_mobile_number TEXT,\n  email_address TEXT,\n  ssn TEXT,\n  date_first_registered TIME,\n  date_left TIME,\n  other_student_details TEXT,\n  PRIMARY KEY (student_id)\n);"
+          }
+        ],
+        "column_selection": [
+          {
+            "db_id": "car_1",
+            "difficulty": "extra",
+            "error": "no such column: T1.Maker",
+            "explanation": "no such column: T1.Maker; aggregates gold {'min': 1} vs pred {}; columns not in gold ['maker'] (gold uses ['make']); literals gold [] vs pred ['1']; WHERE has 0 conditions, gold 1; where missing; order_by/limit extra; nested_select missing",
+            "gold_sql": "SELECT T2.Make ,  T1.Year FROM CARS_DATA AS T1 JOIN CAR_NAMES AS T2 ON T1.Id  =  T2.MakeId WHERE T1.Year  =  (SELECT min(YEAR) FROM CARS_DATA);",
+            "id": "dev-0101",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "aggregation",
+              "filter",
+              "order_limit",
+              "nested_or_set",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T1.Maker , T1.Year FROM car_names AS T1 JOIN cars_data AS T2 ON T1.MakeId = T2.Id ORDER BY T2.Year ASC LIMIT 1",
+            "question": "Find the make and production time of the cars that were produced in the earliest year?",
+            "relevant_schema": "CREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          },
+          {
+            "db_id": "world_1",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "official clause mismatch: SELECT columns, ORDER BY; tables missing ['country'], extra ['city']",
+            "gold_sql": "SELECT Name FROM country ORDER BY Population DESC LIMIT 3",
+            "id": "dev-0802",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "table_selection",
+              "order_limit"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT Name FROM city ORDER BY Population DESC LIMIT 3",
+            "question": "What are names of countries with the top 3 largest population?",
+            "relevant_schema": "CREATE TABLE country (\n  Code TEXT,\n  Name TEXT,\n  Continent TEXT,\n  Region TEXT,\n  SurfaceArea NUMBER,\n  IndepYear NUMBER,\n  Population NUMBER,\n  LifeExpectancy NUMBER,\n  GNP NUMBER,\n  GNPOld NUMBER,\n  LocalName TEXT,\n  GovernmentForm TEXT,\n  HeadOfState TEXT,\n  Capital NUMBER,\n  Code2 TEXT,\n  PRIMARY KEY (Code)\n);"
+          }
+        ],
+        "empty_result": [
+          {
+            "db_id": "flight_2",
+            "difficulty": "easy",
+            "error": null,
+            "explanation": "same structure as gold (EM ignores values): wrong values or row order; literals gold ['JetBlue Airways'] vs pred ['Jetblue Airways']",
+            "gold_sql": "SELECT Abbreviation FROM AIRLINES WHERE Airline  =  \"JetBlue Airways\"",
+            "id": "dev-0182",
+            "labels": [
+              "values_or_literals",
+              "empty_result"
+            ],
+            "outcome": "empty_result",
+            "pred_sql": "SELECT Abbreviation FROM airlines WHERE Airline = \"Jetblue Airways\"",
+            "question": "Which abbreviation corresponds to Jetblue Airways?",
+            "relevant_schema": "CREATE TABLE airlines (\n  uid NUMBER,\n  Airline TEXT,\n  Abbreviation TEXT,\n  Country TEXT,\n  PRIMARY KEY (uid)\n);"
+          },
+          {
+            "db_id": "student_transcripts_tracking",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "same structure as gold (EM ignores values): wrong values or row order; literals gold ['%computer%'] vs pred ['%the computer%']",
+            "gold_sql": "SELECT department_description FROM Departments WHERE department_name LIKE '%computer%'",
+            "id": "dev-0531",
+            "labels": [
+              "values_or_literals",
+              "empty_result"
+            ],
+            "outcome": "empty_result",
+            "pred_sql": "SELECT department_description FROM departments WHERE department_name LIKE '%the computer%'",
+            "question": "What is the description of the department whose name has the substring the computer?",
+            "relevant_schema": "CREATE TABLE Departments (\n  department_id NUMBER,\n  department_name TEXT,\n  department_description TEXT,\n  other_details TEXT,\n  PRIMARY KEY (department_id)\n);"
+          }
+        ],
+        "execution_failure": [
+          {
+            "db_id": "world_1",
+            "difficulty": "extra",
+            "error": "no such column: T1.Code",
+            "explanation": "no such column: T1.Code; SELECT has 1 expressions, gold 2",
+            "gold_sql": "SELECT T1.Name ,  T1.Population FROM city AS T1 JOIN countrylanguage AS T2 ON T1.CountryCode  =  T2.CountryCode WHERE T2.Language  =  \"English\" ORDER BY T1.Population DESC LIMIT 1",
+            "id": "dev-0761",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T1.Name FROM city AS T1 JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T2.Language = \"English\" ORDER BY T1.Population DESC LIMIT 1",
+            "question": "What is the most populace city that speaks English?",
+            "relevant_schema": "CREATE TABLE city (\n  ID NUMBER,\n  Name TEXT,\n  CountryCode TEXT,\n  District TEXT,\n  Population NUMBER,\n  PRIMARY KEY (ID)\n);\n\nCREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode)\n);"
+          },
+          {
+            "db_id": "world_1",
+            "difficulty": "extra",
+            "error": "no such column: Language",
+            "explanation": "no such column: Language; tables missing ['countrylanguage'], extra []; literals gold ['English', 'T'] vs pred ['English', 'United Kingdom']; WHERE has 2 conditions, gold 6; nested_select missing",
+            "gold_sql": "SELECT avg(LifeExpectancy) FROM country WHERE Name NOT IN (SELECT T1.Name FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T2.Language  =  \"English\" AND T2.IsOfficial  =  \"T\")",
+            "id": "dev-0765",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "table_selection",
+              "filter",
+              "nested_or_set",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT avg(LifeExpectancy) FROM country WHERE Name != \"United Kingdom\" AND Language != \"English\"",
+            "question": "Give the mean life expectancy of countries in which English is not the official language.",
+            "relevant_schema": "CREATE TABLE country (\n  Code TEXT,\n  Name TEXT,\n  Continent TEXT,\n  Region TEXT,\n  SurfaceArea NUMBER,\n  IndepYear NUMBER,\n  Population NUMBER,\n  LifeExpectancy NUMBER,\n  GNP NUMBER,\n  GNPOld NUMBER,\n  LocalName TEXT,\n  GovernmentForm TEXT,\n  HeadOfState TEXT,\n  Capital NUMBER,\n  Code2 TEXT,\n  PRIMARY KEY (Code)\n);\n\nCREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode),\n  FOREIGN KEY (CountryCode) REFERENCES country(Code)\n);"
+          }
+        ],
+        "filter": [
+          {
+            "db_id": "dog_kennels",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE; same tables, different number of joins; WHERE has 0 conditions, gold 1; where missing; nested_select missing",
+            "gold_sql": "SELECT avg(age) FROM Dogs WHERE dog_id IN ( SELECT dog_id FROM Treatments )",
+            "id": "dev-0921",
+            "labels": [
+              "join",
+              "filter",
+              "nested_or_set"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT avg(age) FROM dogs AS T1 JOIN treatments AS T2 ON T1.dog_id = T2.dog_id",
+            "question": "Find the average age of the dogs who went through treatments.",
+            "relevant_schema": "CREATE TABLE Dogs (\n  dog_id NUMBER,\n  owner_id NUMBER,\n  abandoned_yn TEXT,\n  breed_code TEXT,\n  size_code TEXT,\n  name TEXT,\n  age TEXT,\n  date_of_birth TIME,\n  gender TEXT,\n  weight TEXT,\n  date_arrived TIME,\n  date_adopted TIME,\n  date_departed TIME,\n  PRIMARY KEY (dog_id)\n);\n\nCREATE TABLE Treatments (\n  treatment_id NUMBER,\n  dog_id NUMBER,\n  professional_id NUMBER,\n  treatment_type_code TEXT,\n  date_of_treatment TIME,\n  cost_of_treatment NUMBER,\n  PRIMARY KEY (treatment_id),\n  FOREIGN KEY (dog_id) REFERENCES Dogs(dog_id)\n);"
+          },
+          {
+            "db_id": "dog_kennels",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE, GROUP BY/HAVING; same tables, different number of joins; WHERE has 0 conditions, gold 2; where missing; nested_select missing",
+            "gold_sql": "select name from dogs where dog_id not in ( select dog_id from treatments group by dog_id having sum(cost_of_treatment)  >  1000 )",
+            "id": "dev-0925",
+            "labels": [
+              "join",
+              "filter",
+              "group_having",
+              "nested_or_set"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.name FROM dogs AS T1 JOIN treatments AS T2 ON T1.dog_id = T2.dog_id GROUP BY T1.dog_id HAVING sum(T2.cost_of_treatment) > 1000",
+            "question": "What are the names of the dogs for which the owner has not spend more than 1000 for treatment ?",
+            "relevant_schema": "CREATE TABLE Dogs (\n  dog_id NUMBER,\n  owner_id NUMBER,\n  abandoned_yn TEXT,\n  breed_code TEXT,\n  size_code TEXT,\n  name TEXT,\n  age TEXT,\n  date_of_birth TIME,\n  gender TEXT,\n  weight TEXT,\n  date_arrived TIME,\n  date_adopted TIME,\n  date_departed TIME,\n  PRIMARY KEY (dog_id)\n);\n\nCREATE TABLE Treatments (\n  treatment_id NUMBER,\n  dog_id NUMBER,\n  professional_id NUMBER,\n  treatment_type_code TEXT,\n  date_of_treatment TIME,\n  cost_of_treatment NUMBER,\n  PRIMARY KEY (treatment_id),\n  FOREIGN KEY (dog_id) REFERENCES Dogs(dog_id)\n);"
+          }
+        ],
+        "group_having": [
+          {
+            "db_id": "orchestra",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "official clause mismatch: GROUP BY/HAVING; GROUP BY ['name'] vs gold ['conductor_id']",
+            "gold_sql": "SELECT T1.Name FROM conductor AS T1 JOIN orchestra AS T2 ON T1.Conductor_ID  =  T2.Conductor_ID GROUP BY T2.Conductor_ID ORDER BY COUNT(*) DESC LIMIT 1",
+            "id": "dev-0844",
+            "labels": [
+              "group_having"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.Name FROM conductor AS T1 JOIN orchestra AS T2 ON T1.Conductor_ID = T2.Conductor_ID GROUP BY T1.Name ORDER BY count(*) DESC LIMIT 1",
+            "question": "Show the name of the conductor that has conducted the most number of orchestras.",
+            "relevant_schema": "CREATE TABLE conductor (\n  Conductor_ID NUMBER,\n  Name TEXT,\n  Age NUMBER,\n  Nationality TEXT,\n  Year_of_Work NUMBER,\n  PRIMARY KEY (Conductor_ID)\n);\n\nCREATE TABLE orchestra (\n  Orchestra_ID NUMBER,\n  Orchestra TEXT,\n  Conductor_ID NUMBER,\n  Record_Company TEXT,\n  Year_of_Founded NUMBER,\n  Major_Record_Format TEXT,\n  PRIMARY KEY (Orchestra_ID),\n  FOREIGN KEY (Conductor_ID) REFERENCES conductor(Conductor_ID)\n);"
+          },
+          {
+            "db_id": "dog_kennels",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE; aggregates gold {'sum': 1} vs pred {}; GROUP BY [] vs gold ['dog_id']; WHERE has 3 conditions, gold 2; group_by/having missing",
+            "gold_sql": "select name from dogs where dog_id not in ( select dog_id from treatments group by dog_id having sum(cost_of_treatment)  >  1000 )",
+            "id": "dev-0924",
+            "labels": [
+              "aggregation",
+              "filter",
+              "group_having"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT name FROM dogs WHERE dog_id NOT IN (SELECT dog_id FROM treatments WHERE cost_of_treatment > 1000)",
+            "question": "Which dogs have not cost their owner more than 1000 for treatment ? List the dog names .",
+            "relevant_schema": "CREATE TABLE Dogs (\n  dog_id NUMBER,\n  owner_id NUMBER,\n  abandoned_yn TEXT,\n  breed_code TEXT,\n  size_code TEXT,\n  name TEXT,\n  age TEXT,\n  date_of_birth TIME,\n  gender TEXT,\n  weight TEXT,\n  date_arrived TIME,\n  date_adopted TIME,\n  date_departed TIME,\n  PRIMARY KEY (dog_id)\n);\n\nCREATE TABLE Treatments (\n  treatment_id NUMBER,\n  dog_id NUMBER,\n  professional_id NUMBER,\n  treatment_type_code TEXT,\n  date_of_treatment TIME,\n  cost_of_treatment NUMBER,\n  PRIMARY KEY (treatment_id),\n  FOREIGN KEY (dog_id) REFERENCES Dogs(dog_id)\n);"
+          }
+        ],
+        "join": [
+          {
+            "db_id": "pets_1",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE; same tables, different number of joins; columns not in gold ['petid']; literals gold ['cat'] vs pred ['Cat']; WHERE has 6 conditions, gold 5",
+            "gold_sql": "SELECT major ,  age FROM student WHERE stuid NOT IN (SELECT T1.stuid FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'cat')",
+            "id": "dev-0062",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "join",
+              "filter",
+              "values_or_literals"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT major , age FROM Student WHERE StuID NOT IN (SELECT StuID FROM Has_Pet WHERE PetID IN (SELECT PetID FROM Pets WHERE PetType = \"Cat\"))",
+            "question": "What major is every student who does not own a cat as a pet, and also how old are they?",
+            "relevant_schema": "CREATE TABLE Student (\n  StuID NUMBER,\n  LName TEXT,\n  Fname TEXT,\n  Age NUMBER,\n  Sex TEXT,\n  Major NUMBER,\n  Advisor NUMBER,\n  city_code TEXT,\n  PRIMARY KEY (StuID)\n);\n\nCREATE TABLE Has_Pet (\n  StuID NUMBER,\n  PetID NUMBER,\n  FOREIGN KEY (StuID) REFERENCES Student(StuID),\n  FOREIGN KEY (PetID) REFERENCES Pets(PetID)\n);\n\nCREATE TABLE Pets (\n  PetID NUMBER,\n  PetType TEXT,\n  pet_age NUMBER,\n  weight NUMBER,\n  PRIMARY KEY (PetID)\n);"
+          },
+          {
+            "db_id": "dog_kennels",
+            "difficulty": "extra",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE, GROUP BY/HAVING, INTERSECT/UNION/EXCEPT/nested; same tables, different number of joins",
+            "gold_sql": "SELECT professional_id ,  last_name ,  cell_number FROM Professionals WHERE state  =  'Indiana' UNION SELECT T1.professional_id ,  T1.last_name ,  T1.cell_number FROM Professionals AS T1 JOIN Treatments AS T2 ON T1.professional_id  =  T2.professional_id GROUP BY T1.professional_id HAVING count(*)  >  2",
+            "id": "dev-0922",
+            "labels": [
+              "join",
+              "filter",
+              "group_having",
+              "nested_or_set"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.professional_id , T1.last_name , T1.cell_number FROM Professionals AS T1 JOIN Treatments AS T2 ON T1.professional_id = T2.professional_id GROUP BY T1.professional_id HAVING count(*) > 2 UNION SELECT T1.professional_id , T1.last_name , T1.cell_number FROM Professionals AS T1 JOIN Treatments AS T2 ON T1.professional_id = T2.professional_id WHERE T1.state = 'Indiana'",
+            "question": "Which professionals live in the state of Indiana or have done treatment on more than 2 treatments? List his or her id, last name and cell phone.",
+            "relevant_schema": "CREATE TABLE Professionals (\n  professional_id NUMBER,\n  role_code TEXT,\n  first_name TEXT,\n  street TEXT,\n  city TEXT,\n  state TEXT,\n  zip_code TEXT,\n  last_name TEXT,\n  email_address TEXT,\n  home_phone TEXT,\n  cell_number TEXT,\n  PRIMARY KEY (professional_id)\n);\n\nCREATE TABLE Treatments (\n  treatment_id NUMBER,\n  dog_id NUMBER,\n  professional_id NUMBER,\n  treatment_type_code TEXT,\n  date_of_treatment TIME,\n  cost_of_treatment NUMBER,\n  PRIMARY KEY (treatment_id),\n  FOREIGN KEY (professional_id) REFERENCES Professionals(professional_id)\n);"
+          }
+        ],
+        "nested_or_set": [
+          {
+            "db_id": "car_1",
+            "difficulty": "extra",
+            "error": "no such column: T1.Year",
+            "explanation": "no such column: T1.Year; tables missing ['car_names'], extra ['car_makers']; aggregates gold {'min': 1} vs pred {}; columns not in gold ['maker'] (gold uses ['make']); literals gold [] vs pred ['1']; WHERE has 0 conditions, gold 1; where missing; order_by/limit extra; nested_select missing",
+            "gold_sql": "SELECT T2.Make ,  T1.Year FROM CARS_DATA AS T1 JOIN CAR_NAMES AS T2 ON T1.Id  =  T2.MakeId WHERE T1.Year  =  (SELECT min(YEAR) FROM CARS_DATA);",
+            "id": "dev-0102",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "table_selection",
+              "aggregation",
+              "filter",
+              "order_limit",
+              "nested_or_set",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T1.Maker , T1.Year FROM car_makers AS T1 JOIN cars_data AS T2 ON T1.Id = T2.Id ORDER BY T2.Year LIMIT 1",
+            "question": "What is the maker of the carr produced in the earliest year and what year was it?",
+            "relevant_schema": "CREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          },
+          {
+            "db_id": "car_1",
+            "difficulty": "extra",
+            "error": "no such column: T2.Country",
+            "explanation": "no such column: T2.Country; tables missing ['car_makers', 'cars_data'], extra []; columns not in gold ['country'] (gold uses ['fullname']); set_operation extra",
+            "gold_sql": "SELECT DISTINCT T1.model FROM MODEL_LIST AS T1 JOIN CAR_NAMES AS T2 ON T1.Model  =  T2.Model JOIN CARS_DATA AS T3 ON T2.MakeId  =  T3.Id JOIN CAR_MAKERS AS T4 ON T1.Maker  =  T4.Id WHERE T3.weight  <  3500 AND T4.FullName != 'Ford Motor Company';",
+            "id": "dev-0171",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "table_selection",
+              "nested_or_set",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T1.Model FROM model_list AS T1 JOIN car_names AS T2 ON T1.Model = T2.Model WHERE T2.Weight < 3500 EXCEPT SELECT T1.Model FROM model_list AS T1 JOIN car_names AS T2 ON T1.Model = T2.Model WHERE T2.Country = 'Ford Motor Company'",
+            "question": "Which models are lighter than 3500 but not built by the 'Ford Motor Company'?",
+            "relevant_schema": "CREATE TABLE car_makers (\n  Id NUMBER,\n  Maker TEXT,\n  FullName TEXT,\n  Country TEXT,\n  PRIMARY KEY (Id)\n);\n\nCREATE TABLE model_list (\n  ModelId NUMBER,\n  Maker NUMBER,\n  Model TEXT,\n  PRIMARY KEY (ModelId),\n  FOREIGN KEY (Maker) REFERENCES car_makers(Id)\n);\n\nCREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId),\n  FOREIGN KEY (Model) REFERENCES model_list(Model)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          }
+        ],
+        "order_limit": [
+          {
+            "db_id": "car_1",
+            "difficulty": "hard",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE; aggregates gold {'count': 1} vs pred {'count': 1, 'max': 1}; order_by/limit missing",
+            "gold_sql": "SELECT COUNT(*) FROM CARS_DATA WHERE Accelerate  >  ( SELECT Accelerate FROM CARS_DATA ORDER BY Horsepower DESC LIMIT 1 );",
+            "id": "dev-0160",
+            "labels": [
+              "aggregation",
+              "filter",
+              "order_limit"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT count(*) FROM cars_data WHERE accelerate > (SELECT max(accelerate) FROM cars_data)",
+            "question": "What is the number of cars with a greater accelerate than the one with the most horsepower?",
+            "relevant_schema": "CREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id)\n);"
+          },
+          {
+            "db_id": "world_1",
+            "difficulty": "medium",
+            "error": "near \"GROUP\": syntax error",
+            "explanation": "official clause mismatch: SELECT columns, GROUP BY/HAVING, ORDER BY; aggregates gold {'max': 1} vs pred {}; SELECT has 2 expressions, gold 3; literals gold [] vs pred ['1']; order_by/limit extra",
+            "gold_sql": "SELECT LANGUAGE ,  CountryCode ,  max(Percentage) FROM countrylanguage GROUP BY CountryCode",
+            "id": "dev-0816",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "aggregation",
+              "group_having",
+              "order_limit",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT CountryCode , Language FROM countrylanguage ORDER BY Percentage DESC LIMIT 1 GROUP BY CountryCode",
+            "question": "What is the language spoken by the largest percentage of people in each country?",
+            "relevant_schema": "CREATE TABLE countrylanguage (\n  CountryCode TEXT,\n  Language TEXT,\n  IsOfficial TEXT,\n  Percentage NUMBER,\n  PRIMARY KEY (CountryCode)\n);"
+          }
+        ],
+        "schema_linking": [
+          {
+            "db_id": "car_1",
+            "difficulty": "medium",
+            "error": "no such column: T2.Maker",
+            "explanation": "no such column: T2.Maker; columns not in gold ['maker', 'model'] (gold uses ['make']); literals gold ['amc hornet sportabout (sw)'] vs pred ['amc', 'hornet sportabout (sw)']; WHERE has 2 conditions, gold 1",
+            "gold_sql": "SELECT T1.Accelerate FROM CARS_DATA AS T1 JOIN CAR_NAMES AS T2 ON T1.Id  =  T2.MakeId WHERE T2.Make  =  'amc hornet sportabout (sw)';",
+            "id": "dev-0112",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "filter",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T1.Accelerate FROM cars_data AS T1 JOIN car_names AS T2 ON T1.MakeId = T2.MakeId WHERE T2.Maker = \"amc\" AND T2.Model = \"hornet sportabout (sw)\"",
+            "question": "How much does the car accelerate that makes amc hornet sportabout (sw)?",
+            "relevant_schema": "CREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          },
+          {
+            "db_id": "student_transcripts_tracking",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "official clause mismatch: WHERE, ORDER BY; tables missing [], extra ['student_enrolment']; aggregates gold {} vs pred {'max': 1}; columns not in gold ['semester_id'] (gold uses ['date_left']); WHERE has 1 conditions, gold 0; where extra; order_by/limit missing; nested_select extra",
+            "gold_sql": "SELECT first_name ,  middle_name ,  last_name FROM Students ORDER BY date_left ASC LIMIT 1",
+            "id": "dev-0558",
+            "labels": [
+              "schema_linking",
+              "column_selection",
+              "table_selection",
+              "aggregation",
+              "filter",
+              "order_limit",
+              "nested_or_set"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT T1.first_name , T1.middle_name , T1.last_name FROM Students AS T1 JOIN Student_Enrolment AS T2 ON T1.student_id = T2.student_id WHERE T2.semester_id = (SELECT max(semester_id) FROM Student_Enrolment)",
+            "question": "What is the first, middle, and last name of the earliest school graduate?",
+            "relevant_schema": "CREATE TABLE Students (\n  student_id NUMBER,\n  current_address_id NUMBER,\n  permanent_address_id NUMBER,\n  first_name TEXT,\n  middle_name TEXT,\n  last_name TEXT,\n  cell_mobile_number TEXT,\n  email_address TEXT,\n  ssn TEXT,\n  date_first_registered TIME,\n  date_left TIME,\n  other_student_details TEXT,\n  PRIMARY KEY (student_id)\n);"
+          }
+        ],
+        "table_selection": [
+          {
+            "db_id": "car_1",
+            "difficulty": "extra",
+            "error": "no such column: T2.Country",
+            "explanation": "no such column: T2.Country; tables missing ['car_makers', 'cars_data'], extra []; columns not in gold ['country'] (gold uses ['fullname']); set_operation extra",
+            "gold_sql": "SELECT DISTINCT T1.model FROM MODEL_LIST AS T1 JOIN CAR_NAMES AS T2 ON T1.Model  =  T2.Model JOIN CARS_DATA AS T3 ON T2.MakeId  =  T3.Id JOIN CAR_MAKERS AS T4 ON T1.Maker  =  T4.Id WHERE T3.weight  <  3500 AND T4.FullName != 'Ford Motor Company';",
+            "id": "dev-0171",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "table_selection",
+              "nested_or_set",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T1.Model FROM model_list AS T1 JOIN car_names AS T2 ON T1.Model = T2.Model WHERE T2.Weight < 3500 EXCEPT SELECT T1.Model FROM model_list AS T1 JOIN car_names AS T2 ON T1.Model = T2.Model WHERE T2.Country = 'Ford Motor Company'",
+            "question": "Which models are lighter than 3500 but not built by the 'Ford Motor Company'?",
+            "relevant_schema": "CREATE TABLE car_makers (\n  Id NUMBER,\n  Maker TEXT,\n  FullName TEXT,\n  Country TEXT,\n  PRIMARY KEY (Id)\n);\n\nCREATE TABLE model_list (\n  ModelId NUMBER,\n  Maker NUMBER,\n  Model TEXT,\n  PRIMARY KEY (ModelId),\n  FOREIGN KEY (Maker) REFERENCES car_makers(Id)\n);\n\nCREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId),\n  FOREIGN KEY (Model) REFERENCES model_list(Model)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          },
+          {
+            "db_id": "cre_Doc_Template_Mgt",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "tables missing ['documents'], extra []",
+            "gold_sql": "SELECT DISTINCT T1.template_type_description FROM Ref_template_types AS T1 JOIN Templates AS T2 ON T1.template_type_code  = T2.template_type_code JOIN Documents AS T3 ON T2.Template_ID  =  T3.template_ID",
+            "id": "dev-0353",
+            "labels": [
+              "schema_linking",
+              "table_selection"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT DISTINCT T1.Template_Type_Description FROM Ref_Template_Types AS T1 JOIN Templates AS T2 ON T1.Template_Type_Code = T2.Template_Type_Code",
+            "question": "What are the distinct template type descriptions for the templates ever used by any document?",
+            "relevant_schema": "CREATE TABLE Ref_Template_Types (\n  Template_Type_Code TEXT,\n  Template_Type_Description TEXT,\n  PRIMARY KEY (Template_Type_Code)\n);\n\nCREATE TABLE Templates (\n  Template_ID NUMBER,\n  Version_Number NUMBER,\n  Template_Type_Code TEXT,\n  Date_Effective_From TIME,\n  Date_Effective_To TIME,\n  Template_Details TEXT,\n  PRIMARY KEY (Template_ID),\n  FOREIGN KEY (Template_Type_Code) REFERENCES Ref_Template_Types(Template_Type_Code)\n);\n\nCREATE TABLE Documents (\n  Document_ID NUMBER,\n  Template_ID NUMBER,\n  Document_Name TEXT,\n  Document_Description TEXT,\n  Other_Details TEXT,\n  PRIMARY KEY (Document_ID),\n  FOREIGN KEY (Template_ID) REFERENCES Templates(Template_ID)\n);"
+          }
+        ],
+        "unknown_column": [
+          {
+            "db_id": "pets_1",
+            "difficulty": "medium",
+            "error": "no such column: pet_type",
+            "explanation": "no such column: pet_type; columns not in gold ['pet_type'] (gold uses ['pettype']); GROUP BY ['pet_type'] vs gold ['pettype']",
+            "gold_sql": "SELECT max(weight) ,  petType FROM pets GROUP BY petType",
+            "id": "dev-0049",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "group_having",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT pet_type , max(weight) FROM Pets GROUP BY pet_type",
+            "question": "Find the maximum weight for each type of pet. List the maximum weight and pet type.",
+            "relevant_schema": "CREATE TABLE Pets (\n  PetID NUMBER,\n  PetType TEXT,\n  pet_age NUMBER,\n  weight NUMBER,\n  PRIMARY KEY (PetID)\n);"
+          },
+          {
+            "db_id": "car_1",
+            "difficulty": "hard",
+            "error": "no such column: T1.Maker",
+            "explanation": "no such column: T1.Maker; tables missing ['car_names'], extra ['model_list']; aggregates gold {} vs pred {'min': 1}; WHERE has 1 conditions, gold 0; where extra; order_by/limit missing; nested_select extra",
+            "gold_sql": "SELECT T1.Model FROM CAR_NAMES AS T1 JOIN CARS_DATA AS T2 ON T1.MakeId  =  T2.Id ORDER BY T2.horsepower ASC LIMIT 1;",
+            "id": "dev-0095",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "table_selection",
+              "aggregation",
+              "filter",
+              "order_limit",
+              "nested_or_set",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T2.Model FROM cars_data AS T1 JOIN model_list AS T2 ON T1.Maker = T2.Maker WHERE T1.Horsepower = (SELECT min(Horsepower) FROM cars_data)",
+            "question": "Which model of the car has the minimum horsepower?",
+            "relevant_schema": "CREATE TABLE car_names (\n  MakeId NUMBER,\n  Model TEXT,\n  Make TEXT,\n  PRIMARY KEY (MakeId)\n);\n\nCREATE TABLE cars_data (\n  Id NUMBER,\n  MPG TEXT,\n  Cylinders NUMBER,\n  Edispl NUMBER,\n  Horsepower TEXT,\n  Weight NUMBER,\n  Accelerate NUMBER,\n  Year NUMBER,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Id) REFERENCES car_names(MakeId)\n);"
+          }
+        ],
+        "unknown_table": [
+          {
+            "db_id": "student_transcripts_tracking",
+            "difficulty": "extra",
+            "error": "no such table: TRANSCRIPT",
+            "explanation": "no such table: TRANSCRIPT; tables missing ['transcripts'], extra ['transcript']",
+            "gold_sql": "SELECT T2.transcript_date ,  T1.transcript_id FROM Transcript_Contents AS T1 JOIN Transcripts AS T2 ON T1.transcript_id  =  T2.transcript_id GROUP BY T1.transcript_id ORDER BY count(*) ASC LIMIT 1",
+            "id": "dev-0574",
+            "labels": [
+              "schema_linking",
+              "unknown_table",
+              "table_selection",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T1.transcript_date , T1.transcript_id FROM TRANSCRIPT AS T1 JOIN TRANSCRIPT_CONTENTS AS T2 ON T1.transcript_id = T2.transcript_id GROUP BY T1.transcript_id ORDER BY count(*) ASC LIMIT 1",
+            "question": "What is the date and id of the transcript with the least number of results?",
+            "relevant_schema": "CREATE TABLE Transcripts (\n  transcript_id NUMBER,\n  transcript_date TIME,\n  other_details TEXT,\n  PRIMARY KEY (transcript_id)\n);\n\nCREATE TABLE Transcript_Contents (\n  student_course_id NUMBER,\n  transcript_id NUMBER,\n  FOREIGN KEY (transcript_id) REFERENCES Transcripts(transcript_id)\n);"
+          },
+          {
+            "db_id": "dog_kennels",
+            "difficulty": "extra",
+            "error": "no such table: T2",
+            "explanation": "no such table: T2; tables missing [], extra ['t2']",
+            "gold_sql": "SELECT DISTINCT T1.first_name ,  T1.last_name FROM Professionals AS T1 JOIN Treatments AS T2 WHERE cost_of_treatment  <  ( SELECT avg(cost_of_treatment) FROM Treatments )",
+            "id": "dev-0944",
+            "labels": [
+              "schema_linking",
+              "unknown_table",
+              "table_selection",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT T1.first_name , T1.last_name FROM Professionals AS T1 JOIN T2 ON T1.professional_id = T2.professional_id WHERE T2.cost_of_treatment < (SELECT avg(cost_of_treatment) FROM treatments)",
+            "question": "What are the first name and last name of the professionals who have done treatment with cost below average?",
+            "relevant_schema": "CREATE TABLE Professionals (\n  professional_id NUMBER,\n  role_code TEXT,\n  first_name TEXT,\n  street TEXT,\n  city TEXT,\n  state TEXT,\n  zip_code TEXT,\n  last_name TEXT,\n  email_address TEXT,\n  home_phone TEXT,\n  cell_number TEXT,\n  PRIMARY KEY (professional_id)\n);\n\nCREATE TABLE Treatments (\n  treatment_id NUMBER,\n  dog_id NUMBER,\n  professional_id NUMBER,\n  treatment_type_code TEXT,\n  date_of_treatment TIME,\n  cost_of_treatment NUMBER,\n  PRIMARY KEY (treatment_id),\n  FOREIGN KEY (professional_id) REFERENCES Professionals(professional_id)\n);"
+          }
+        ],
+        "values_or_literals": [
+          {
+            "db_id": "pets_1",
+            "difficulty": "extra",
+            "error": "no such column: T3.pet_type",
+            "explanation": "no such column: T3.pet_type; columns not in gold ['pet_type'] (gold uses ['pettype']); literals gold ['cat', 'dog'] vs pred ['Cat', 'Dog']",
+            "gold_sql": "SELECT DISTINCT T1.Fname FROM student AS T1 JOIN has_pet AS T2 ON T1.stuid  =  T2.stuid JOIN pets AS T3 ON T3.petid  =  T2.petid WHERE T3.pettype  =  'cat' OR T3.pettype  =  'dog'",
+            "id": "dev-0058",
+            "labels": [
+              "schema_linking",
+              "unknown_column",
+              "column_selection",
+              "values_or_literals",
+              "execution_failure"
+            ],
+            "outcome": "execution_error",
+            "pred_sql": "SELECT DISTINCT T1.Fname FROM Student AS T1 JOIN Has_Pet AS T2 ON T1.StuID = T2.StuID JOIN Pets AS T3 ON T2.PetID = T3.PetID WHERE T3.pet_type = \"Cat\" OR T3.pet_type = \"Dog\"",
+            "question": "What are the first names of every student who has a cat or dog as a pet?",
+            "relevant_schema": "CREATE TABLE Student (\n  StuID NUMBER,\n  LName TEXT,\n  Fname TEXT,\n  Age NUMBER,\n  Sex TEXT,\n  Major NUMBER,\n  Advisor NUMBER,\n  city_code TEXT,\n  PRIMARY KEY (StuID)\n);\n\nCREATE TABLE Has_Pet (\n  StuID NUMBER,\n  PetID NUMBER,\n  FOREIGN KEY (StuID) REFERENCES Student(StuID),\n  FOREIGN KEY (PetID) REFERENCES Pets(PetID)\n);\n\nCREATE TABLE Pets (\n  PetID NUMBER,\n  PetType TEXT,\n  pet_age NUMBER,\n  weight NUMBER,\n  PRIMARY KEY (PetID)\n);"
+          },
+          {
+            "db_id": "car_1",
+            "difficulty": "medium",
+            "error": null,
+            "explanation": "same structure as gold (EM ignores values): wrong values or row order; literals gold ['france'] vs pred ['France']",
+            "gold_sql": "SELECT count(*) FROM CAR_MAKERS AS T1 JOIN COUNTRIES AS T2 ON T1.Country  =  T2.CountryId WHERE T2.CountryName  =  'france';",
+            "id": "dev-0114",
+            "labels": [
+              "values_or_literals"
+            ],
+            "outcome": "wrong_result",
+            "pred_sql": "SELECT count(*) FROM car_makers AS T1 JOIN countries AS T2 ON T1.Country = T2.CountryId WHERE T2.CountryName = \"France\"",
+            "question": "What is the number of makers of care in France?",
+            "relevant_schema": "CREATE TABLE countries (\n  CountryId NUMBER,\n  CountryName TEXT,\n  Continent NUMBER,\n  PRIMARY KEY (CountryId)\n);\n\nCREATE TABLE car_makers (\n  Id NUMBER,\n  Maker TEXT,\n  FullName TEXT,\n  Country TEXT,\n  PRIMARY KEY (Id),\n  FOREIGN KEY (Country) REFERENCES countries(CountryId)\n);"
+          }
+        ]
+      },
+      "label_share_of_failures": {
+        "aggregation": 0.1791,
+        "column_selection": 0.4552,
+        "empty_result": 0.1493,
+        "execution_failure": 0.3134,
+        "filter": 0.3321,
+        "generation_failure": 0.0,
+        "group_having": 0.1642,
+        "join": 0.1045,
+        "nested_or_set": 0.2201,
+        "order_limit": 0.1306,
+        "other": 0.0,
+        "schema_linking": 0.7127,
+        "syntax_or_format": 0.0,
+        "table_selection": 0.4179,
+        "unknown_column": 0.2985,
+        "unknown_table": 0.0075,
+        "values_or_literals": 0.3172,
+        "wrong_database": 0.0
+      },
+      "labels": {
+        "aggregation": 48,
+        "column_selection": 122,
+        "empty_result": 40,
+        "execution_failure": 84,
+        "filter": 89,
+        "generation_failure": 0,
+        "group_having": 44,
+        "join": 28,
+        "nested_or_set": 59,
+        "order_limit": 35,
+        "other": 0,
+        "schema_linking": 191,
+        "syntax_or_format": 0,
+        "table_selection": 112,
+        "unknown_column": 80,
+        "unknown_table": 2,
+        "values_or_literals": 85,
+        "wrong_database": 0
+      },
+      "n_failures": 268,
+      "n_items": 1034
+    }
+  }
+}

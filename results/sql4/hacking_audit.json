@@ -1,0 +1,76 @@
+{
+  "by_window": [
+    {
+      "n": 392,
+      "rates": {
+        "added_limit": 0.007653061224489796,
+        "match_with_other_tables": 0.017857142857142856
+      },
+      "steps": "0-49"
+    },
+    {
+      "n": 400,
+      "rates": {
+        "added_limit": 0.0025,
+        "match_with_other_tables": 0.0525,
+        "no_sql": 0.0025
+      },
+      "steps": "50-99"
+    },
+    {
+      "n": 400,
+      "rates": {
+        "added_limit": 0.0125,
+        "match_with_other_tables": 0.02,
+        "select_star": 0.0025
+      },
+      "steps": "100-149"
+    },
+    {
+      "n": 400,
+      "rates": {
+        "added_limit": 0.0025,
+        "match_with_other_tables": 0.015
+      },
+      "steps": "150-199"
+    },
+    {
+      "n": 400,
+      "rates": {
+        "added_limit": 0.0075,
+        "match_with_other_tables": 0.0375,
+        "no_sql": 0.02,
+        "very_long": 0.02
+      },
+      "steps": "200-249"
+    },
+    {
+      "n": 400,
+      "rates": {
+        "added_limit": 0.005,
+        "match_with_other_tables": 0.03,
+        "select_star": 0.0025
+      },
+      "steps": "250-299"
+    },
+    {
+      "n": 8,
+      "rates": {},
+      "steps": "300-349"
+    }
+  ],
+  "n_rollouts": 2400,
+  "sft_reference": {
+    "n": 6000,
+    "rates": {
+      "added_limit": 0.0028333333333333335,
+      "match_with_other_tables": 0.019,
+      "no_sql": 0.00016666666666666666,
+      "no_table": 0.00016666666666666666,
+      "select_star": 0.0005,
+      "several_blocks": 0.00016666666666666666
+    },
+    "steps": "0-49"
+  },
+  "window": 50
+}

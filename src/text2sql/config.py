@@ -149,6 +149,69 @@ class SFTConfig(StrictModel):
         return self.per_device_batch_size * self.grad_accum
 
 
+class RewardConfig(StrictModel):
+    """Composite reward (design §5). The weights are the design's starting point, not tuned."""
+
+    w_format: float = Field(0.1, ge=0)
+    w_validity: float = Field(0.2, ge=0)
+    w_match: float = Field(1.0, gt=0)
+    w_partial: float = Field(0.3, ge=0)
+    max_row_ratio: float = Field(5.0, ge=1)
+    timeout_s: float = Field(2.0, gt=0)
+    row_cap: int = Field(10_000, ge=1)
+    max_gold_rows: int = Field(1_000, ge=1)
+
+    @model_validator(mode="after")
+    def _match_dominates(self) -> RewardConfig:
+        if self.w_match + self.w_validity <= self.w_format + self.w_validity + self.w_partial:
+            raise ValueError("a wrong answer could outscore a correct one")
+        return self
+
+
+class GRPOConfig(StrictModel):
+    """SQL-4 GRPO from the SFT checkpoint (P1-M6; design §5, §7, §13). One configuration.
+
+    The SFT adapter is merged into the base first and a fresh LoRA is trained on top, so the KL
+    reference (adapter disabled) is exactly the SFT model.
+    """
+
+    stage: Literal["sql4-grpo"] = "sql4-grpo"
+    model_id: str = BASE_MODEL_ID
+    model_revision: str = Field(BASE_MODEL_REVISION, pattern=r"^[0-9a-f]{40}$")
+    sft_adapter: str = Field(description="SFT adapter directory, relative to the artifact root")
+    sft_adapter_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    seed: int = 1234
+    lora: LoraConfig = LoraConfig()
+    reward: RewardConfig = RewardConfig()
+    # prompt selection: sample from SFT, keep prompts whose rewards differ within the group
+    n_candidates: int = Field(1500, ge=1)
+    rollouts_per_prompt: int = Field(4, ge=2)
+    max_prompts: int = Field(600, ge=1)
+    max_prompt_tokens: int = Field(1000, ge=64)
+    max_completion_tokens: int = Field(192, ge=16)  # P1-R32: short rollouts
+    group_size: int = Field(4, ge=2)
+    prompts_per_step: int = Field(2, ge=1)
+    max_steps: int = Field(300, ge=1)
+    learning_rate: float = Field(2e-5, gt=0)
+    warmup_steps: int = Field(10, ge=0)
+    beta: float = Field(0.04, gt=0, description="KL weight; 0 would remove the SFT reference")
+    temperature: float = Field(1.0, gt=0)
+    max_grad_norm: float = Field(0.5, gt=0)
+    save_steps: int = Field(50, ge=1)
+    select_every_steps: int = Field(100, ge=1)
+    report_to: tuple[Literal["mlflow", "none"], ...] = ("mlflow",)
+
+    @model_validator(mode="after")
+    def _check(self) -> GRPOConfig:
+        if self.select_every_steps % self.save_steps:
+            raise ValueError("select_every_steps must be a multiple of save_steps")
+        return self
+
+    @property
+    def max_seq_length(self) -> int:
+        return self.max_prompt_tokens + self.max_completion_tokens + 64
+
+
 GEMINI_MODEL_ID = "gemini-3.5-flash-lite"  # owner decision C
 
 
@@ -163,6 +226,8 @@ class HFEngine(StrictModel):
     # SQL-3: a LoRA adapter directory relative to the artifact root (``--out``), merged into
     # the fp16 base before generation. Usually set per run with ``generate run --adapter``.
     adapter: str | None = None
+    # SQL-4: an adapter merged before ``adapter`` (GRPO was trained on top of the merged SFT model).
+    base_adapter: str | None = None
 
     def identity(self) -> dict[str, object]:
         """What defines the outputs (the experiment ID); batch size included: padding can
@@ -176,6 +241,8 @@ class HFEngine(StrictModel):
         }
         if self.adapter is not None:
             ident["adapter"] = self.adapter
+        if self.base_adapter is not None:
+            ident["base_adapter"] = self.base_adapter
         return ident
 
 
@@ -373,6 +440,7 @@ class BaselineSpec(StrictModel):
     shots: int = Field(ge=0, le=8)
     engine: Engine = Field(discriminator="kind")
     subset_size: int | None = Field(None, ge=1, description="seeded stratified subset of split")
+    schema_variant: Literal["full", "tables", "columns", "samples"] = "full"
 
 
 class FewShotConfig(StrictModel):
@@ -383,8 +451,10 @@ class FewShotConfig(StrictModel):
 class BaselinesConfig(StrictModel):
     """SQL-2 baselines (P1-M4): identical prompts, decoding and seeds across systems."""
 
-    stage: Literal["sql2-baselines", "sql3-eval"] = "sql2-baselines"
-    runs_dir: Literal["sql2", "sql3"] = "sql2"  # run folders: <out>/<runs_dir>/<experiment_id>/
+    stage: Literal["sql2-baselines", "sql3-eval", "sql4-eval"] = "sql2-baselines"
+    runs_dir: Literal["sql2", "sql3", "sql4"] = (
+        "sql2"  # run folders: <out>/<runs_dir>/<experiment_id>/
+    )
     split: Literal["val", "test"] = "test"
     seed: int = 1234
     max_new_tokens: int = Field(256, ge=16)

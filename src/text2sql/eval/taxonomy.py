@@ -72,7 +72,7 @@ DEFINITIONS = {
 _DOUBLE_QUOTED = re.compile(r'"([^"]*)"')
 
 
-def _as_strings(sql: str) -> str:
+def as_strings(sql: str) -> str:
     """Treat double-quoted tokens as string values, as SQLite does for Spider's gold SQL
     (``WHERE Language = "English"``) and as the official evaluator's tokenizer does."""
     return _DOUBLE_QUOTED.sub(lambda m: "'" + m.group(1).replace("'", "''") + "'", sql)
@@ -82,7 +82,7 @@ def _parse(sql: str | None) -> exp.Expr | None:
     if not sql:
         return None
     try:
-        return sqlglot.parse_one(_as_strings(sql), read="sqlite")
+        return sqlglot.parse_one(as_strings(sql), read="sqlite")
     except sqlglot.errors.ParseError:
         return None
 
@@ -316,7 +316,7 @@ def to_markdown(runs: dict[str, dict[str, Any]], subset_note: str | None = None)
     """Label table (share of failures) for every run, definitions, then examples per run."""
     names = list(runs)
     lines = [
-        "# SQL-2 error analysis",
+        "# Error analysis: " + ", ".join(names),
         "",
         "Multi-label: a failure can have several labels, so shares can exceed 100%.",
         "Labels from execution errors, the official per-clause comparison (parsed predictions "

@@ -25,7 +25,7 @@ from text2sql.data.spider import (
     split_examples,
     verify_against_manifest,
 )
-from text2sql.eval import taxonomy
+from text2sql.eval import ablation, taxonomy
 from text2sql.eval.harness import evaluate, gold_as_predictions, harness_version, summarize
 from text2sql.eval.official import SpiderEvaluator
 from text2sql.eval.records import (
@@ -124,7 +124,7 @@ def error_analysis(root: Path, manifest: Manifest, runs: list[Path], out: Path) 
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="text2sql.eval")
-    p.add_argument("command", choices=["gold-check", "evaluate", "compare", "errors"])
+    p.add_argument("command", choices=["gold-check", "evaluate", "compare", "errors", "ablation"])
     p.add_argument("--spider-root", type=Path, help="extracted spider_data/")
     p.add_argument("--manifest", type=Path)
     p.add_argument("--runs", type=Path, nargs="+", help="scored run directories (compare)")
@@ -142,6 +142,11 @@ def main(argv: list[str] | None = None) -> None:
             p.error("compare needs --runs and --out")
         report = write_report(a.runs, a.out)
         print(to_markdown(report), flush=True)
+        return
+    if a.command == "ablation":
+        if not a.runs or a.out is None:
+            p.error("ablation needs --runs and --out")
+        print(ablation.to_markdown(ablation.write_ablation(a.runs, a.out)), flush=True)
         return
     if a.spider_root is None or a.manifest is None:
         p.error(f"{a.command} needs --spider-root and --manifest")

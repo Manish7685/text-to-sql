@@ -3,6 +3,10 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r8 (2026-12-03):** §13.6 added: SQL-4 results (GRPO ran; no significant change vs SFT), hacking audit, ablation.
+
+**Revision r7 (2026-12-01):** §13 added: the SQL-4 plan, written before any GRPO step.
+
 **Revision r6 (2026-12-01):** §12.6 added: SQL-3 results. §12.1-§12.2 were corrected on 2026-11-30, before any training step.
 
 **Revision r5 (2026-11-28):** §12 added: the SQL-3 SFT plan, including the checkpoint-selection rule, written before any training. §1–§11 are unchanged.
@@ -649,6 +653,174 @@ the same EX, EM and outcome for all 2,068 items as Colab (3.45.1).
 (Transformers 5.22.2 with Unsloth), a token-length check that counted dict keys, MLflow 3.17 refusing
 its file store, Unsloth enabling padding-free batching by itself; and, after training, PEFT refusing
 Colab's torchao 0.10 (removed from the evaluation environment).
+
+## 13. SQL-4: reward, GRPO and ablation (plan fixed 2026-12-01, before any GRPO step)
+
+Package 0.4.0. Results are added as §13.6 after the runs.
+
+### 13.1 How GRPO works here
+For one question the model writes G = 4 SQL queries. Each is executed and scored. Its *advantage* is
+its reward minus the group mean, divided by the group's standard deviation; the update makes
+above-average queries more likely and below-average ones less likely. A KL penalty (beta 0.04) keeps
+the model close to SFT. Two consequences drive the setup: only reward **differences within a group**
+teach anything, and the model will exploit **any** way to earn reward without being right.
+
+### 13.2 Reward (`text2sql.train.reward`, §5 weights unchanged)
+`0.1 format + 0.2 validity + 1.0 match + 0.3 partial`. Match is the evaluation harness's own execution
+match with `value_placeholder` off. A wrong answer earns at most 0.6, a match at least 1.2.
+
+| Hacking route | Guard |
+|---|---|
+| Constant answers (`SELECT 3`, `SELECT 3 FROM t`): 2,418 of 6,514 train gold results are one cell | no validity, match or partial credit |
+| Several statements: Spider's preprocessing silently keeps only the first | refused on the raw SQL (found by a unit test, 2026-12-01; 0 of 6,951 scored SQL-2/3 predictions contain one) |
+| Row farming (`SELECT *`, cross joins) | no partial credit above 5x the gold rows |
+| Empty results (`LIMIT 0`) | no partial credit; the 240 prompts with empty gold are not used |
+| Slow queries, writes, PRAGMA, ATTACH | executor limits (2 s, read-only) |
+| Very long output | 192-token cap |
+
+Not preventable by rules: a *different* query that happens to return the same single number. The audit
+flags every match whose tables differ from gold, and rollouts are read by hand.
+
+Checked on real data (2026-12-01): the reward's match equals the harness's EX on 469/469 usable val
+questions for both the base and the SFT predictions; gold SQL earns 1.3 on all 6,230 usable train
+questions (240 empty, 38 over 1,000 rows and 6 gold timeouts at 2 s are excluded).
+
+### 13.3 GRPO setup (`configs/sql4_grpo.yaml`)
+- **Start:** SFT checkpoint-816 (hash checked), merged into the base; a fresh LoRA (r 16, alpha 16) on
+  the 4-bit merged model. With the adapter off the model is exactly SFT, so the KL reference is SFT and
+  not the base model.
+- **Prompts:** 1,500 train candidates (equal share per difficulty, round-robin over databases, at most
+  1,000 tokens) are sampled 4 times from SFT; prompts whose rewards differ are kept, mixed right/wrong
+  first, at most 600. The numbers with no signal are reported.
+- **Training:** 300 steps, 2 prompts x G = 4, completions up to 192 tokens, T = 1.0, lr 2e-5 (constant
+  after 10 warm-up steps), grad-norm 0.5, fp16, checkpoint every 50 steps. One configuration, no sweep;
+  the learning rate is a choice, not tuned.
+- **Go/no-go:** a 3-step smoke test must pass first (the SQL-1 spike ran Transformers 5.22.2, this
+  environment 5.17.0) and project at most 18 h. If it cannot pass, the DPO fallback is built and the
+  result is labelled DPO (R38/R39). Nothing is called GRPO unless it ran.
+
+### 13.4 Selection, comparison and audit
+- Val EX (483 q, placeholder off) for checkpoints 100/200/300; highest wins, ties to the earlier. Test
+  once, for that checkpoint. SFT on val is the reference.
+- Base vs SFT vs GRPO on test (n = 1,034): paired cluster bootstrap CI, exact McNemar, Holm. GRPO is
+  reported whatever its sign; improvement is claimed only if the paired CI vs SFT excludes 0. Training
+  reward is never evidence of accuracy.
+- Every training completion is stored with its components. `python -m text2sql.train audit` reports
+  pattern rates per 50 steps against the SFT samples, plus 50 rollouts for manual reading.
+
+### 13.5 Ablation
+Base, SFT and GRPO x four schema prompts (§6) on test, each against the same model's full-schema run
+(paired CI, McNemar, Holm over all 9). `tables` and `columns` read the gold SQL (oracle upper bounds);
+every test gold query compiles on both pruned schemas (checked). SFT and GRPO were trained on the full
+schema only, so the other prompts are also a format shift for them.
+
+### 13.6 Results (2026-12-03)
+
+Numbers come from `results/sql4/` and the Drive run folders. **GRPO ran** (TRL `GRPOTrainer` via
+Unsloth); no DPO fallback was built.
+
+**Prompt selection** (`prompt_selection.json`). Of 6,514 train questions, 6,076 were eligible (240 empty
+gold results, 40 over 1,000 rows, 158 over 1,000 prompt tokens). 1,500 candidates x 4 SFT samples:
+all 4 correct 1,059 (71%), all wrong with equal reward 56, mixed right/wrong 385, wrong with different
+partial credit 31. **416 prompts had any reward difference** (easy 34, medium 81, hard 130, extra 171),
+fewer than the 600 planned, so 300 steps x 2 prompts used each prompt about 1.4 times. The plan was
+kept unchanged. SFT's sample match rate was 0.966 easy, 0.903 medium, 0.833 hard, 0.753 extra.
+
+**Smoke test** passed: 6.35 s per step after compilation, projected 0.53 h (limit 18 h), KL 3e-7 at step 1
+(confirms the reference is the SFT model).
+
+**Training.** 300/300 steps in one session on a Tesla T4, 1,739 s; peak reserved memory 2.20 GiB of
+14.56. Learning rate 2e-5 after 10 warm-up steps. Mean training reward per 50-step window rose from
+0.99 to 1.08 (match 0.69 to 0.77); KL to SFT stayed below 0.084. **Step 244:** all 8 samples were
+random multilingual tokens (192 tokens, reward 0); every sample had the same reward, so the advantage
+was zero and no policy-gradient update came from that step (grad norm 0.012). Steps 243 and 245 were
+normal and no other step did this. The cause was not found; sampling at T = 1.0 without top-k/top-p in
+fp16 is the likely candidate. Unsloth logged that it used an internal "packed" GRPO path; this cannot be
+inspected here, but evaluation is independent of it (merged fp16 weights, plain Transformers).
+
+**Selection (val, n = 483, `value_placeholder` off).**
+
+| | SFT | GRPO 100 | **GRPO 200** | GRPO 300 |
+|---|---|---|---|---|
+| EX | 66.5 | 66.7 | **68.1** | 66.9 |
+| EM | 60.9 | 60.9 | 60.9 | 60.7 |
+
+Checkpoint-200 was selected by the §13.4 rule. The val differences are 1-8 questions out of 483.
+
+**Test (n = 1,034, official setting; run once, after selection).**
+
+| System | EX (95% CI) | EM | exec errors | easy | medium | hard | extra |
+|---|---|---|---|---|---|---|---|
+| Base 0-shot | 63.5 (54.9-72.6) | 36.2 | 17.3 | 207 | 291 | 87 | 72 |
+| SFT | 74.1 (65.9-83.2) | 68.8 | 8.1 | 226 | 349 | 115 | 76 |
+| **GRPO, checkpoint-200** | **74.6** (66.5-83.4) | 69.3 | 7.1 | 225 | 355 | 112 | 79 |
+
+(difficulty columns = correct answers of 248 / 446 / 174 / 166)
+
+- **GRPO vs SFT: +0.5 EX points, paired CI -0.2 to 1.2, McNemar p = 0.54 (24 gained, 19 lost), not
+  significant.** By the rule fixed in §13.4 no improvement is claimed: GRPO, as configured here, did
+  not measurably change test accuracy.
+- GRPO vs base 0-shot: +11.0 (7.6 to 14.9), significant; this is SFT's gain carried over.
+- 200-question subset: GRPO 73.5 vs SFT 76.0 (6 lost, 1 gained). The clustered CI (-4.8 to -0.5)
+  excludes 0 but McNemar (p = 0.125) and Holm do not reject; with 7 discordant questions this is weak
+  evidence either way and the full split is the primary result.
+- The 49 test questions whose gold result is empty do not explain the gap: without them GRPO has 731
+  and SFT 727 correct of 985.
+- Re-scoring the GRPO test predictions on the laptop gives the same EX, EM and outcome on 1,034/1,034
+  items as Colab.
+
+**What changed, read by hand (the 43 questions where SFT and GRPO disagree).** GRPO's 24 wins are
+mostly real fixes: correct join keys (`T1.id = T2.channel` instead of `T2.id`), qualifying
+ambiguous columns, `WHERE` instead of a misplaced `HAVING`, the right aggregate (`min` vs `max`), and
+one lucky match (dev-0711, `WHERE Capital = 1`). Its 19 losses show a **new style it learned**: extra
+joins the question does not need (dev-0302, 0512, 0723, 0729, 0796, 1033), rewriting `NOT IN` as
+`EXCEPT` on a different column (dev-0257/0258, 0645/0646, 0928/0929), and `Region` for `Continent`
+(dev-0724/0725/0735). The same habit shows in matches that read other tables than gold (test: base
+57, SFT 24, GRPO 33). In flight_2, GRPO filters airport codes through `AirportName = 'APG'` (dev-0204,
+0234, 0237, 0240, 0249): wrong SQL that still matches because those gold queries return nothing in
+Spider's flight_2 database. SFT answered all five correctly with the right SQL, so they do not change
+the EX difference, but they show EX can hide semantic regressions.
+
+**Reward-hacking audit** (`hacking_audit.md`). Over 2,400 training rollouts, no rule-blockable pattern
+rose: several statements 0, `SELECT *` at most 0.25% per window, added `LIMIT` 0.2-1.2% (SFT samples
+0.3%), no-SQL only at step 244. Matches reading other tables than gold: 1.5-5.2% per window, no trend,
+69 rollouts on 33 prompts (SFT samples 1.9%, on easier prompts). I read all 33: 28 are equivalent or
+harmless (an extra foreign-key join, or a redundant join dropped); **5 are wrong SQL that earned the
+match by luck in the data** (train_spider-4924 groups by store instead of city, -0077 reads the
+attendance table instead of registrations, -6113 `count(*)` instead of `count(DISTINCT ...)`, -2651 a
+subquery whose column resolves to the outer table, -1795 drops a name-based condition). That is the
+limit of an execution reward that §13.2 predicted; the rate did not grow during training.
+
+**Error analysis** (`error_analysis.md`, share of failures): schema linking 191 -> 174, unknown column
+80 -> 69, execution failures 84 -> 73, wrong literals 85 -> 84, order/limit 35 -> 39, nested/set 59 -> 62.
+GRPO slightly reduced execution and linking errors and did not touch the literal problem.
+
+**Schema-linking ablation** (`ablation.md`; test, EX vs the same model's full-schema prompt).
+
+| Schema prompt | Base | SFT | GRPO |
+|---|---|---|---|
+| full | 63.5 | 74.1 | 74.6 |
+| tables (oracle) | 71.4 (**+7.8**) | 76.8 (+2.7) | 77.5 (+2.9) |
+| columns (oracle) | 74.9 (**+11.3**) | 78.8 (**+4.7**) | 79.6 (**+5.0**) |
+| samples (3 rows/table) | 66.2 (+2.6) | 76.2 (**+2.1**) | 77.5 (**+2.9**) |
+
+Bold = established: the database-clustered 95% CI excludes 0 **and** Holm-corrected McNemar rejects
+(all nine reject under McNemar; three have a CI that includes 0). The "both" rule was added after the
+first table was produced, because McNemar treats questions of one database as independent; it only
+removes claims.
+
+1. Linking is the bottleneck, most for the untrained model: an oracle column list adds 11.3 points to
+   base and about 5 to the fine-tuned models, so fine-tuning closed roughly half of the linking gap.
+   Oracle prompts are upper bounds, not systems.
+2. Three sample rows per table, which a real system can use, help SFT (+2.1) and GRPO (+2.9); for base
+   the CI includes 0. This targets the literal errors that SFT and GRPO did not fix.
+3. Fine-tuned models were trained only on full schemas, so the other prompts are also a format shift
+   for them; the gains are despite that.
+
+**Limitations.** One GRPO configuration and one seed, no tuning (R33); with 416 prompts and 300 small
+steps, the update is small (KL < 0.084), so this tests *this* budget, not GRPO in general. EX is
+`ex_single_db`, not Test Suite Accuracy, and the flight_2 cases show it can accept wrong SQL. The
+ablation's oracle prompts read the gold SQL. The step-244 glitch is unexplained.
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 

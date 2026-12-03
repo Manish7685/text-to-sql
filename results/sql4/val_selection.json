@@ -1,0 +1,68 @@
+{
+  "by_step": {
+    "100": {
+      "adapter": {
+        "path": "/content/drive/MyDrive/text2sql/sql4/ec2896965886/checkpoints/checkpoint-100",
+        "sha256": "10d0b12b9e4a94fac4acf4701b036b4ca6b1fa3330f50a4d2a63d188657c49d9"
+      },
+      "em": 0.6087,
+      "ex_ci95": [
+        0.5672514619883041,
+        0.7938718662952646
+      ],
+      "ex_single_db": 0.6667,
+      "experiment_id": "grpo_zero_shot-98b255db4f",
+      "n": 483
+    },
+    "200": {
+      "adapter": {
+        "path": "/content/drive/MyDrive/text2sql/sql4/ec2896965886/checkpoints/checkpoint-200",
+        "sha256": "97641fe07936c195b7cc515a2fb2a5f332251852b04448576ae5dbad415b3f63"
+      },
+      "em": 0.6087,
+      "ex_ci95": [
+        0.5842911877394636,
+        0.8116279069767441
+      ],
+      "ex_single_db": 0.6812,
+      "experiment_id": "grpo_zero_shot-0ca4c3a263",
+      "n": 483
+    },
+    "300": {
+      "adapter": {
+        "path": "/content/drive/MyDrive/text2sql/sql4/ec2896965886/checkpoints/checkpoint-300",
+        "sha256": "859dea2d9e9c89bf2772090e48a04e9f017b3462ca943506bc9df50e4bfeb0ec"
+      },
+      "em": 0.6066,
+      "ex_ci95": [
+        0.5671342685370742,
+        0.8
+      ],
+      "ex_single_db": 0.6687,
+      "experiment_id": "grpo_zero_shot-2051454e95",
+      "n": 483
+    }
+  },
+  "candidates": [
+    100,
+    200,
+    300
+  ],
+  "config_hash": "ec2896965886",
+  "rule": "highest val ex_single_db (value_placeholder off); ties -> earlier step",
+  "selected_adapter": {
+    "path": "/content/drive/MyDrive/text2sql/sql4/ec2896965886/checkpoints/checkpoint-200",
+    "sha256": "97641fe07936c195b7cc515a2fb2a5f332251852b04448576ae5dbad415b3f63"
+  },
+  "selected_step": 200,
+  "sft_val": {
+    "em": 0.6087,
+    "ex_ci95": [
+      0.5701492537313433,
+      0.7867036011080333
+    ],
+    "ex_single_db": 0.6646,
+    "experiment_id": "sft_zero_shot-fb30759c30",
+    "n": 483
+  }
+}

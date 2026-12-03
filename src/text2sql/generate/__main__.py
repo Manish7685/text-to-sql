@@ -134,7 +134,9 @@ class Plan:
             }
             examples = select_subset(examples, levels, spec.subset_size, cfg.subset_seed)
         self.examples: list[SpiderExample] = examples
-        self.items = build_prompt_items(examples, self.tables, self.shots)
+        self.items = build_prompt_items(
+            examples, self.tables, self.shots, spec.schema_variant, root
+        )
         self.prompt_version = prompt_version(self.shots)
 
     @property
@@ -150,6 +152,8 @@ class Plan:
             "manifest": self.manifest.config_hash,
             "dataset": self.manifest.zip_sha256,
         }
+        if self.spec.schema_variant != "full":  # full = every earlier run: IDs unchanged
+            spec["schema_variant"] = self.spec.schema_variant
         canonical = json.dumps(spec, sort_keys=True).encode("utf-8")
         return f"{self.spec.name}-{hashlib.sha256(canonical).hexdigest()[:10]}"
 
@@ -169,7 +173,13 @@ class Plan:
             model_id=model_label(engine),
             model_revision=engine.revision if isinstance(engine, HFEngine) else None,
             prompt_version=self.prompt_version,
-            generation=generation | {"shots": [s.id for s in self.shots]},
+            generation=generation
+            | {"shots": [s.id for s in self.shots]}
+            | (
+                {"schema_variant": self.spec.schema_variant}
+                if self.spec.schema_variant != "full"
+                else {}
+            ),
             seed=self.cfg.seed,
             harness_version=harness_version(),
             hardware=hardware(),
@@ -217,6 +227,7 @@ def build_generator(plan: Plan, run_dir: Path) -> tuple[Generator, dict[str, Any
             engine.model_id,
             engine.revision,
             adapter=out_root / engine.adapter if engine.adapter else None,
+            base_adapter=out_root / engine.base_adapter if engine.base_adapter else None,
             max_new_tokens=plan.cfg.max_new_tokens,
             max_input_tokens=engine.max_input_tokens,
         )
@@ -453,6 +464,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--call", action="store_true", help="preflight: make one real request")
     p.add_argument("--split", choices=["val", "test"], help="override the config's split")
     p.add_argument("--adapter", help="HF baselines: LoRA adapter dir relative to --out")
+    p.add_argument("--base-adapter", help="adapter merged before --adapter (GRPO on merged SFT)")
+    p.add_argument("--schema-variant", choices=["full", "tables", "columns", "samples"])
     a = p.parse_args(argv)
     cfg = load_config(a.config, BaselinesConfig)
     if a.split:
@@ -461,8 +474,17 @@ def main(argv: list[str] | None = None) -> None:
     if a.adapter:
         if not isinstance(spec.engine, HFEngine):
             p.error("--adapter applies only to Hugging Face baselines")
-        engine = spec.engine.model_copy(update={"adapter": a.adapter.strip("/")})
+        engine = spec.engine.model_copy(
+            update={
+                "adapter": a.adapter.strip("/"),
+                "base_adapter": a.base_adapter.strip("/") if a.base_adapter else None,
+            }
+        )
         spec = spec.model_copy(update={"engine": engine})
+    elif a.base_adapter:
+        p.error("--base-adapter needs --adapter")
+    if a.schema_variant:
+        spec = spec.model_copy(update={"schema_variant": a.schema_variant})
     manifest = Manifest.model_validate_json(a.manifest.read_text(encoding="utf-8"))
     plan = Plan(cfg, spec, a.spider_root, manifest)
     if a.command == "shots":

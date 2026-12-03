@@ -25,6 +25,9 @@ design doc). Status lives in the workspace `EXECUTION_TRACKER.md`, one level up 
 | SFT (Colab) | `notebooks/sql3_sft.ipynb`: `python -m text2sql.train.sft prepare|train --config configs/sql3_sft.yaml --root DRIVE [--interrupt-at-step 350]` (upload wheel 0.3.x + `configs/sql3_*.yaml` + `data.yaml` + `manifest.json` + `notebooks/requirements-sql3.txt` to `MyDrive/text2sql/install/`) |
 | SFT eval (Colab) | `python -m text2sql.generate run --config configs/sql3_eval.yaml ... --baseline sft_zero_shot --split val|test --adapter sql3/<hash>/checkpoints/checkpoint-N` |
 | SFT selection | `python -m text2sql.train report --stage DRIVE/sql3/<hash> --val-runs RUN... --base-val RUN --out results/sql3` |
+| GRPO (Colab) | `notebooks/sql4_grpo.ipynb`: `python -m text2sql.train.grpo merge\|rollout\|smoke\|train --config configs/sql4_grpo.yaml --root DRIVE --work DIR --spider-root ... --manifest ...` |
+| GRPO report / audit | `python -m text2sql.train report --stage DRIVE/sql4/<hash> --val-runs RUN... --base-val SFT_RUN --out results/sql4` · `python -m text2sql.train audit --stage ... --spider-root ... --manifest ... --out results/sql4` |
+| Ablation | `python -m text2sql.eval ablation --runs RUN... --out results/sql4` |
 | API / UI | added at SQL-5 |
 
 ## Rules specific to this repo

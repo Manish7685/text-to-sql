@@ -6,10 +6,33 @@ infeasible on a free T4, labelled as such), served as a quantized GGUF model beh
 SQLite executor.
 
 **Status: SQL-1 (design, scaffold, GRPO feasibility spike) done. SQL-2 (Spider data, evaluation
-harness, baselines, error analysis) done. SQL-3 (QLoRA SFT) done, pending the end-of-milestone review.
-GRPO has not been run yet (SQL-4).**
+harness, baselines, error analysis) done. SQL-3 (QLoRA SFT) done.
+SQL-4 (GRPO, reward-hacking audit, schema-linking ablation) done, pending the end-of-milestone review.**
 
-Design: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md) (§11 = SQL-2, §12 = SQL-3).
+Design: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md) (§11 = SQL-2, §12 = SQL-3, §13 = SQL-4).
+
+## SQL-4: GRPO with an execution reward, and the schema-linking ablation
+
+GRPO (group size 4, KL to the SFT model, 300 steps on 416 train prompts where SFT's samples disagreed)
+with a composite execution reward guarded against known hacks; 29 min on a free T4. Test, full split:
+
+| System | EX (95% CI) | EM |
+|---|---|---|
+| Base, 0-shot | 63.5 (54.9–72.6) | 36.2 |
+| SFT | 74.1 (65.9–83.2) | 68.8 |
+| GRPO on SFT (checkpoint-200, chosen on val) | 74.6 (66.5–83.4) | 69.3 |
+
+- **GRPO vs SFT: +0.5 points, paired 95% CI −0.2 to 1.2, not significant.** No improvement is claimed.
+  Reading the 43 questions where they differ: GRPO fixed join keys and aggregates but learned to add
+  unneeded joins and `EXCEPT` rewrites, which broke about as many.
+- Reward-hacking audit: no blockable hack grew during training; 5 of 33 "different tables, same result"
+  prompts were wrong SQL rewarded by luck, the known limit of an execution reward.
+- Schema-linking ablation: an oracle column list adds +11.3 EX to base and about +5 to SFT/GRPO (upper
+  bounds); three sample rows per table, usable in practice, add +2.1 (SFT) and +2.9 (GRPO).
+
+Details: [`comparison.md`](results/sql4/comparison.md), [`ablation.md`](results/sql4/ablation.md),
+[`hacking_audit.md`](results/sql4/hacking_audit.md), [`val_selection.md`](results/sql4/val_selection.md),
+[`error_analysis.md`](results/sql4/error_analysis.md), design §13.6.
 
 ## SQL-3: QLoRA supervised fine-tuning
 

@@ -1,0 +1,24 @@
+# SQL-4 evaluation: GRPO selection/test runs and the schema-linking ablation (P1-R10, R15).
+# Same prompt template, decoding, batch size and seed as SQL-2/SQL-3 (P1-R22). Adapters and the
+# schema variant are set per run on the command line and recorded in meta.json.
+stage: sql4-eval
+runs_dir: sql4
+split: test
+seed: 1234
+max_new_tokens: 256
+subset_seed: 1234
+max_failed_runs: 3
+
+baselines:
+  - name: base_zero_shot
+    shots: 0
+    engine: {kind: hf, model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct,
+             revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, batch_size: 8}
+  - name: sft_zero_shot
+    shots: 0
+    engine: {kind: hf, model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct,
+             revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, batch_size: 8}
+  - name: grpo_zero_shot
+    shots: 0
+    engine: {kind: hf, model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct,
+             revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, batch_size: 8}

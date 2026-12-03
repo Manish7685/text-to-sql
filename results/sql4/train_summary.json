@@ -1,0 +1,103 @@
+{
+  "candidate_steps": [
+    100,
+    200,
+    300
+  ],
+  "checkpoints": [
+    50,
+    100,
+    150,
+    200,
+    250,
+    300
+  ],
+  "config": {
+    "beta": 0.04,
+    "group_size": 4,
+    "learning_rate": 2e-05,
+    "lora": {
+      "alpha": 16,
+      "dropout": 0.0,
+      "r": 16,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "max_completion_tokens": 192,
+    "max_grad_norm": 0.5,
+    "max_prompt_tokens": 1000,
+    "max_prompts": 600,
+    "max_steps": 300,
+    "model_id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "model_revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+    "n_candidates": 1500,
+    "prompts_per_step": 2,
+    "report_to": [
+      "mlflow"
+    ],
+    "reward": {
+      "max_gold_rows": 1000,
+      "max_row_ratio": 5.0,
+      "row_cap": 10000,
+      "timeout_s": 2.0,
+      "w_format": 0.1,
+      "w_match": 1.0,
+      "w_partial": 0.3,
+      "w_validity": 0.2
+    },
+    "rollouts_per_prompt": 4,
+    "save_steps": 50,
+    "seed": 1234,
+    "select_every_steps": 100,
+    "sft_adapter": "sql3/06bd7994c89a/checkpoints/checkpoint-816",
+    "sft_adapter_sha256": "2ce2b23930d24c6294f8ed3d24690b1aecf3b4f2b6004d8a0ebd94dfe3813ca9",
+    "stage": "sql4-grpo",
+    "temperature": 1.0,
+    "warmup_steps": 10
+  },
+  "config_hash": "ec2896965886",
+  "kind": "grpo",
+  "memory": {
+    "gpu_total_gib": 14.563,
+    "peak_allocated_gib": 2.016,
+    "peak_reserved_gib": 2.203,
+    "under_limit": true
+  },
+  "n_prompts": 416,
+  "n_rollouts": 2400,
+  "sessions": [
+    {
+      "end_step": 300,
+      "exit": "completed",
+      "gpu_name": "Tesla T4",
+      "peak_reserved_gib": 2.203,
+      "resumed_from": null,
+      "session": "20261202T051938Z-9979",
+      "start_step": 0,
+      "wall_seconds": 1739.4
+    }
+  ],
+  "total_steps": 300,
+  "train_runtime_s": 1739.4,
+  "versions": {
+    "accelerate": "1.15.0",
+    "bitsandbytes": "0.50.2",
+    "datasets": "4.8.5",
+    "mlflow-skinny": "3.17.2",
+    "peft": "0.21.2",
+    "python": "3.13.16",
+    "text2sql": "0.4.0",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.17.0",
+    "trl": "1.15.0",
+    "unsloth": "2026.11.11",
+    "unsloth_zoo": "2026.11.11"
+  }
+}

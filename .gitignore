@@ -49,6 +49,12 @@ results/sql3/*
 !results/sql3/*.json
 !results/sql3/*.md
 !results/sql3/*.png
+# SQL-4: the same rule
+!results/sql4/
+results/sql4/*
+!results/sql4/*.json
+!results/sql4/*.md
+!results/sql4/*.png
 
 # Editors / OS
 .vscode/

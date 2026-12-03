@@ -101,11 +101,17 @@ class HFGenerator:
     oom_events: int = 0
     resolved_revision: str | None = None  # exact Hub commit SHA that was loaded
     adapter: dict[str, str] | None = None  # {"path", "sha256"} of a merged LoRA adapter
+    base_adapter: dict[str, str] | None = None  # merged before ``adapter`` (SQL-4)
     _gen_config: Any = field(default=None, repr=False)
 
     @classmethod
     def load(
-        cls, model_id: str, revision: str | None = None, adapter: Path | None = None, **kw: Any
+        cls,
+        model_id: str,
+        revision: str | None = None,
+        adapter: Path | None = None,
+        base_adapter: Path | None = None,
+        **kw: Any,
     ) -> HFGenerator:
         """Load fp16 weights onto the GPU (Colab only), pinned to an exact commit.
 
@@ -122,12 +128,15 @@ class HFGenerator:
         model = AutoModelForCausalLM.from_pretrained(
             model_id, revision=revision, dtype=torch.float16
         )
-        adapter_info = None
-        if adapter is not None:
-            adapter_info = adapter_record(adapter)  # fails early if the files are missing
+        infos: list[dict[str, str] | None] = []
+        for path in (base_adapter, adapter):  # merged in this order
+            infos.append(adapter_record(path) if path is not None else None)  # fails early
+        for path in (base_adapter, adapter):
+            if path is None:
+                continue
             from peft import PeftModel
 
-            model = PeftModel.from_pretrained(model, str(adapter)).merge_and_unload()
+            model = PeftModel.from_pretrained(model, str(path)).merge_and_unload()
             model = model.to(torch.float16)
         model = model.to("cuda")  # whole model on the T4; no accelerate/device_map needed
         model.eval()
@@ -136,7 +145,8 @@ class HFGenerator:
             tokenizer=tok,
             model_id=model_id,
             resolved_revision=revision,
-            adapter=adapter_info,
+            base_adapter=infos[0],
+            adapter=infos[1],
             **kw,
         )
 
@@ -164,6 +174,7 @@ class HFGenerator:
             "model_id": self.model_id,
             "model_revision": self.resolved_revision,
             "adapter": self.adapter,
+            **({"base_adapter": self.base_adapter} if self.base_adapter else {}),
             "dtype": str(getattr(self.model, "dtype", "float16")),
             "do_sample": cfg.do_sample,
             "num_beams": cfg.num_beams,

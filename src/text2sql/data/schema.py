@@ -3,8 +3,7 @@
 Built from ``tables.json`` (original table and column names, Spider's column types, primary and
 foreign keys) rather than from each database's own DDL, whose style varies from file to file.
 Tables and columns keep the order of ``tables.json``, so the same database always produces the
-same text. The ablation variants (relevant tables, pruned columns, sample values) belong to
-SQL-4 and are not implemented here.
+same text. The SQL-4 ablation variants are built on top in :mod:`text2sql.data.variants`.
 """
 
 from __future__ import annotations
@@ -12,7 +11,7 @@ from __future__ import annotations
 import functools
 import re
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 
 from text2sql.data.spider import TableSchema
 
@@ -56,20 +55,29 @@ def _pk_columns(schema: TableSchema) -> set[int]:
     return cols
 
 
-def serialize_schema(schema: TableSchema, tables: Iterable[int] | None = None) -> str:
+def serialize_schema(
+    schema: TableSchema,
+    tables: Iterable[int] | None = None,
+    *,
+    columns: Collection[int] | None = None,
+    fk_tables: Iterable[int] | None = None,
+) -> str:
     """``CREATE TABLE`` statements for ``schema`` (all tables, or the given table indices).
 
-    Foreign keys are emitted only when the referenced table is also included, so a subset of
-    tables never points at a table the model cannot see.
+    Foreign keys are emitted only when the referenced table is also included (``fk_tables``
+    overrides which tables count as included), so a subset of tables never points at a table the
+    model cannot see. ``columns`` keeps only those column indices (SQL-4 column pruning).
     """
     keep = sorted(set(range(len(schema.table_names_original))) if tables is None else set(tables))
     cols = schema.column_names_original
     pk_cols = _pk_columns(schema)
+    visible = set(keep if fk_tables is None else fk_tables)
+    shown = range(len(cols)) if columns is None else columns
     statements = []
     for t in keep:
         table = schema.table_names_original[t]
         lines = []
-        own = [i for i, (owner, _) in enumerate(cols) if owner == t]
+        own = [i for i, (owner, _) in enumerate(cols) if owner == t and i in shown]
         for i in own:
             col_type = _TYPES.get(schema.column_types[i], schema.column_types[i].upper())
             lines.append(f"  {quote_identifier(cols[i][1])}{' ' + col_type if col_type else ''}")
@@ -77,7 +85,7 @@ def serialize_schema(schema: TableSchema, tables: Iterable[int] | None = None) -
         if pks:
             lines.append(f"  PRIMARY KEY ({', '.join(pks)})")
         for src, ref in schema.foreign_keys:
-            if cols[src][0] == t and cols[ref][0] in keep:
+            if src in own and ref in shown and cols[ref][0] in visible:
                 ref_table = quote_identifier(schema.table_names_original[cols[ref][0]])
                 lines.append(
                     f"  FOREIGN KEY ({quote_identifier(cols[src][1])}) "

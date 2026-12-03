@@ -53,12 +53,17 @@ def load_run(run_dir: Path) -> Run:
     )
 
 
-def _model_name(meta: RunMeta) -> str:
+def model_name(meta: RunMeta) -> str:
     """Base model ID, plus the merged adapter's checkpoint for fine-tuned runs (SQL-3)."""
     adapter = meta.generation.get("adapter")
     if not adapter:
         return meta.model_id
-    return f"{meta.model_id} + LoRA {str(adapter['path']).rstrip('/').rsplit('/', 1)[-1]}"
+    last = str(adapter["path"]).rstrip("/").rsplit("/", 1)[-1]
+    base = meta.generation.get("base_adapter")
+    if base:  # SQL-4: GRPO adapter on top of the merged SFT adapter
+        sft = str(base["path"]).rstrip("/").rsplit("/", 1)[-1]
+        return f"{meta.model_id} + LoRA SFT {sft} + GRPO {last}"
+    return f"{meta.model_id} + LoRA {last}"
 
 
 def _row(run: Run, items: list[ItemResult], n_resamples: int) -> dict[str, Any]:
@@ -66,7 +71,7 @@ def _row(run: Run, items: list[ItemResult], n_resamples: int) -> dict[str, Any]:
     b, d = m["benchmark"], m["diagnostics"]
     return {
         "run": run.name,
-        "model": _model_name(run.meta),
+        "model": model_name(run.meta),
         "prompt_version": run.meta.prompt_version,
         "n": m["n_examples"],
         "ex_single_db": b["ex_single_db"],
@@ -187,6 +192,8 @@ def to_markdown(report: dict[str, Any]) -> str:
 
     tuned = any(" + LoRA " in r["model"] for r in report["full_split"])
     title = "SQL-3 SFT comparison" if tuned else "SQL-2 baseline comparison"
+    if any(" + GRPO " in r["model"] for r in report["full_split"]):
+        title = "SQL-4 base / SFT / GRPO comparison"
     lines = [
         f"# {title} ({report['split']} split)",
         "",

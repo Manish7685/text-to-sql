@@ -19,6 +19,7 @@ from sqlglot import exp
 
 from text2sql.data.schema import serialize_schema
 from text2sql.data.spider import Manifest, SpiderExample, TableSchema, db_path
+from text2sql.data.variants import SchemaVariant, variant_ddl
 from text2sql.eval.harness import DIFFICULTIES
 from text2sql.eval.official import SpiderEvaluator
 from text2sql.generate.runner import PromptItem
@@ -114,10 +115,21 @@ def select_subset(
 
 
 def build_prompt_items(
-    examples: Sequence[SpiderExample], tables: dict[str, TableSchema], shots: Sequence[Shot]
+    examples: Sequence[SpiderExample],
+    tables: dict[str, TableSchema],
+    shots: Sequence[Shot],
+    variant: SchemaVariant = "full",
+    root: Path | None = None,
 ) -> list[PromptItem]:
     cache: dict[str, str] = {}
     items = []
+    if variant != "full":  # SQL-4 ablation: the schema text depends on the question
+        if root is None:
+            raise ValueError("schema variants need the Spider root")
+        for e in examples:
+            ddl = variant_ddl(variant, tables[e.db_id], e.query, db_path(root, e.db_id))
+            items.append(PromptItem(e.id, build_messages(ddl, e.question, shots=shots)))
+        return items
     for e in examples:
         if e.db_id not in cache:
             cache[e.db_id] = serialize_schema(tables[e.db_id])

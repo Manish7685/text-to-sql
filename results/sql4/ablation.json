@@ -1,0 +1,215 @@
+{
+  "missing_cells": [],
+  "note": "`tables` and `columns` are ORACLE linkings built from the gold SQL: upper bounds, not usable systems. `samples` (3 rows per table) uses only database content available at inference. A difference counts as established only when BOTH the database-clustered 95% CI excludes 0 and Holm-corrected McNemar rejects: McNemar treats questions as independent, while questions of one database are correlated, which the clustered CI accounts for.",
+  "rows": [
+    {
+      "em": 0.3617021276595745,
+      "ex": 0.6353965183752418,
+      "execution_error_rate": 0.17311411992263057,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "n": 1034,
+      "run": "base_zero_shot-0743a346eb",
+      "variant": "full"
+    },
+    {
+      "ci95": [
+        0.05241935483870968,
+        0.10205831903945112
+      ],
+      "ci_excludes_zero": true,
+      "em": 0.4284332688588008,
+      "established": true,
+      "ex": 0.7137330754352031,
+      "ex_diff_vs_full": 0.07833655705996131,
+      "execution_error_rate": 0.08994197292069632,
+      "full_only": 39.0,
+      "holm_significant": true,
+      "mcnemar_p": 8.658876808353174e-11,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "n": 1034,
+      "run": "base_zero_shot-9a639420af",
+      "variant": "tables",
+      "variant_only": 120.0
+    },
+    {
+      "ci95": [
+        0.06887052341597796,
+        0.15491452991452992
+      ],
+      "ci_excludes_zero": true,
+      "em": 0.4574468085106383,
+      "established": true,
+      "ex": 0.7485493230174082,
+      "ex_diff_vs_full": 0.11315280464216634,
+      "execution_error_rate": 0.06576402321083172,
+      "full_only": 46.0,
+      "holm_significant": true,
+      "mcnemar_p": 1.5373350457687714e-16,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "n": 1034,
+      "run": "base_zero_shot-7f447f59cf",
+      "variant": "columns",
+      "variant_only": 163.0
+    },
+    {
+      "ci95": [
+        -0.00487408610885459,
+        0.057387057387057384
+      ],
+      "ci_excludes_zero": false,
+      "em": 0.402321083172147,
+      "established": false,
+      "ex": 0.6615087040618955,
+      "ex_diff_vs_full": 0.02611218568665377,
+      "execution_error_rate": 0.14893617021276595,
+      "full_only": 41.0,
+      "holm_significant": true,
+      "mcnemar_p": 0.01240363724333,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "n": 1034,
+      "run": "base_zero_shot-ccc61b9fed",
+      "variant": "samples",
+      "variant_only": 68.0
+    },
+    {
+      "em": 0.6876208897485493,
+      "ex": 0.7408123791102514,
+      "execution_error_rate": 0.08123791102514506,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA checkpoint-816",
+      "n": 1034,
+      "run": "sft_zero_shot-9b5596c524",
+      "variant": "full"
+    },
+    {
+      "ci95": [
+        -0.011684518013631937,
+        0.05750798722044728
+      ],
+      "ci_excludes_zero": false,
+      "em": 0.7359767891682786,
+      "established": false,
+      "ex": 0.7678916827852998,
+      "ex_diff_vs_full": 0.027079303675048357,
+      "execution_error_rate": 0.06769825918762089,
+      "full_only": 34.0,
+      "holm_significant": true,
+      "mcnemar_p": 0.005572997762164588,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA checkpoint-816",
+      "n": 1034,
+      "run": "sft_zero_shot-93e60ea2a2",
+      "variant": "tables",
+      "variant_only": 62.0
+    },
+    {
+      "ci95": [
+        0.005412719891745603,
+        0.08333333333333333
+      ],
+      "ci_excludes_zero": true,
+      "em": 0.7630560928433269,
+      "established": true,
+      "ex": 0.7882011605415861,
+      "ex_diff_vs_full": 0.047388781431334626,
+      "execution_error_rate": 0.0609284332688588,
+      "full_only": 41.0,
+      "holm_significant": true,
+      "mcnemar_p": 2.2318496164502346e-05,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA checkpoint-816",
+      "n": 1034,
+      "run": "sft_zero_shot-7e4e4b752a",
+      "variant": "columns",
+      "variant_only": 90.0
+    },
+    {
+      "ci95": [
+        0.0009233610341643582,
+        0.04645476772616137
+      ],
+      "ci_excludes_zero": true,
+      "em": 0.6750483558994197,
+      "established": true,
+      "ex": 0.7620889748549323,
+      "ex_diff_vs_full": 0.02127659574468085,
+      "execution_error_rate": 0.07446808510638298,
+      "full_only": 27.0,
+      "holm_significant": true,
+      "mcnemar_p": 0.015440262020906361,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA checkpoint-816",
+      "n": 1034,
+      "run": "sft_zero_shot-128d32b046",
+      "variant": "samples",
+      "variant_only": 49.0
+    },
+    {
+      "em": 0.6934235976789168,
+      "ex": 0.7456479690522244,
+      "execution_error_rate": 0.07059961315280464,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA SFT checkpoint-816 + GRPO checkpoint-200",
+      "n": 1034,
+      "run": "grpo_zero_shot-bd85d0ad82",
+      "variant": "full"
+    },
+    {
+      "ci95": [
+        -0.009408602150537635,
+        0.06084396467124632
+      ],
+      "ci_excludes_zero": false,
+      "em": 0.7456479690522244,
+      "established": false,
+      "ex": 0.7746615087040619,
+      "ex_diff_vs_full": 0.029013539651837523,
+      "execution_error_rate": 0.06866537717601548,
+      "full_only": 38.0,
+      "holm_significant": true,
+      "mcnemar_p": 0.0046185356920239295,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA SFT checkpoint-816 + GRPO checkpoint-200",
+      "n": 1034,
+      "run": "grpo_zero_shot-43dd9e4bbb",
+      "variant": "tables",
+      "variant_only": 68.0
+    },
+    {
+      "ci95": [
+        0.014672686230248307,
+        0.08080808080808081
+      ],
+      "ci_excludes_zero": true,
+      "em": 0.7823984526112185,
+      "established": true,
+      "ex": 0.7959381044487428,
+      "ex_diff_vs_full": 0.05029013539651837,
+      "execution_error_rate": 0.05125725338491296,
+      "full_only": 42.0,
+      "holm_significant": true,
+      "mcnemar_p": 9.669159852144014e-06,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA SFT checkpoint-816 + GRPO checkpoint-200",
+      "n": 1034,
+      "run": "grpo_zero_shot-93d2f3c508",
+      "variant": "columns",
+      "variant_only": 94.0
+    },
+    {
+      "ci95": [
+        0.0103359173126615,
+        0.05048543689320388
+      ],
+      "ci_excludes_zero": true,
+      "em": 0.6934235976789168,
+      "established": true,
+      "ex": 0.7746615087040619,
+      "ex_diff_vs_full": 0.029013539651837523,
+      "execution_error_rate": 0.061895551257253385,
+      "full_only": 27.0,
+      "holm_significant": true,
+      "mcnemar_p": 0.001404494631113956,
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA SFT checkpoint-816 + GRPO checkpoint-200",
+      "n": 1034,
+      "run": "grpo_zero_shot-6d5f75cb54",
+      "variant": "samples",
+      "variant_only": 57.0
+    }
+  ],
+  "split": "test",
+  "value_placeholder": true
+}
