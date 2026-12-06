@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r9 (2026-12-03):** §13.6 wording corrected after the SQL-4 review (prompt-selection counts, no-SQL steps, flight_2 explanation). No measurement or result changed.
+
 **Revision r8 (2026-12-03):** §13.6 added: SQL-4 results (GRPO ran; no significant change vs SFT), hacking audit, ablation.
 
 **Revision r7 (2026-12-01):** §13 added: the SQL-4 plan, written before any GRPO step.
@@ -721,8 +723,9 @@ Unsloth); no DPO fallback was built.
 
 **Prompt selection** (`prompt_selection.json`). Of 6,514 train questions, 6,076 were eligible (240 empty
 gold results, 40 over 1,000 rows, 158 over 1,000 prompt tokens). 1,500 candidates x 4 SFT samples:
-all 4 correct 1,059 (71%), all wrong with equal reward 56, mixed right/wrong 385, wrong with different
-partial credit 31. **416 prompts had any reward difference** (easy 34, medium 81, hard 130, extra 171),
+all 4 correct 1,059 (70.6%), all 4 wrong 56 (25 with equal reward, 31 with different partial credit),
+mixed right/wrong 385. No reward difference at all (no learning signal): 1,084 (72.3%).
+**416 prompts had any reward difference** (easy 34, medium 81, hard 130, extra 171),
 fewer than the 600 planned, so 300 steps x 2 prompts used each prompt about 1.4 times. The plan was
 kept unchanged. SFT's sample match rate was 0.966 easy, 0.903 medium, 0.833 hard, 0.753 extra.
 
@@ -777,13 +780,16 @@ joins the question does not need (dev-0302, 0512, 0723, 0729, 0796, 1033), rewri
 `EXCEPT` on a different column (dev-0257/0258, 0645/0646, 0928/0929), and `Region` for `Continent`
 (dev-0724/0725/0735). The same habit shows in matches that read other tables than gold (test: base
 57, SFT 24, GRPO 33). In flight_2, GRPO filters airport codes through `AirportName = 'APG'` (dev-0204,
-0234, 0237, 0240, 0249): wrong SQL that still matches because those gold queries return nothing in
-Spider's flight_2 database. SFT answered all five correctly with the right SQL, so they do not change
+0234, 0237, 0240, 0249): wrong SQL that still matches. For dev-0234/0237/0240/0249 the gold query
+returns no rows in Spider's flight_2 database; dev-0204 is a `count(*)` where both queries return 0.
+SFT answered all five correctly with the right SQL, so they do not change
 the EX difference, but they show EX can hide semantic regressions.
 
 **Reward-hacking audit** (`hacking_audit.md`). Over 2,400 training rollouts, no rule-blockable pattern
 rose: several statements 0, `SELECT *` at most 0.25% per window, added `LIMIT` 0.2-1.2% (SFT samples
-0.3%), no-SQL only at step 244. Matches reading other tables than gold: 1.5-5.2% per window, no trend,
+0.3%), no-SQL at step 71 (one output cut at 192 tokens before its closing fence) and step 244 (all 8);
+one more format failure at step 44 (correct SQL followed by extra text, still a match). Matches reading
+other tables than gold: 1.5-5.2% per window, no trend,
 69 rollouts on 33 prompts (SFT samples 1.9%, on easier prompts). I read all 33: 28 are equivalent or
 harmless (an extra foreign-key join, or a redundant join dropped); **5 are wrong SQL that earned the
 match by luck in the data** (train_spider-4924 groups by store instead of city, -0077 reads the
