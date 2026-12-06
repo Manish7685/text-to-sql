@@ -36,7 +36,7 @@ design doc). Status lives in the workspace `EXECUTION_TRACKER.md`, one level up 
 | SQL-5 KV-cache experiment | `python -m uv run python -m text2sql.bench kv --config configs/sql5_bench.yaml --gen-config configs/sql5_gguf.yaml --spider-root ... --manifest data/manifest.json --out ROOT [--limit N]` (needs 9 GB free) |
 | SQL-5 report | `python -m uv run python -m text2sql.bench report --runs ROOT/sql5/<id>... --reference base=DRIVE/sql3/base_zero_shot-0743a346eb --reference sft=DRIVE/sql3/sft_zero_shot-9b5596c524 --kv ROOT/sql5/kv/<hash> --out results/sql5` |
 | API (SQL-5 step 2) | `T2S_ARTIFACT_ROOT=ROOT python -m uv run python -m text2sql.api [--port 8000]` (OpenAPI at `/docs`; config `configs/sql5_api.yaml`). Real-model test (opt-in, check RAM first): `T2S_RUN_GGUF_TEST=1 T2S_ARTIFACT_ROOT=ROOT python -m uv run pytest tests/unit/test_api.py::test_real_gguf_end_to_end -s` |
-| UI | SQL-5 step 3 |
+| UI (SQL-5 step 3, `web/`) | Setup `cd web && npm ci` · dev server `npm run dev` (port 5173, strict: the API's CORS allows only 5173) · tests `npm test` · one test `npx vitest run src/views/stage4.test.tsx -t "truncation"` · coverage `npm run coverage` · lint `npm run lint` · types `npm run typecheck` · build `npm run build` · live test (opt-in, real API + GGUF, check RAM first) `T2S_E2E_LIVE=1 T2S_ARTIFACT_ROOT=ROOT npm run e2e:live` (screenshots to `T2S_E2E_EVIDENCE_DIR`, default `web/e2e-evidence/`). The Metrics page imports `results/sql3` and `results/sql4` at build time, so a Docker build of the UI needs `results/` in its context |
 
 ## Rules specific to this repo
 

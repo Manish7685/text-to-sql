@@ -65,3 +65,10 @@ Thumbs.db
 # Frontend
 node_modules/
 *.tsbuildinfo
+
+# Web UI (SQL-5 step 3)
+web/dist/
+web/coverage/
+web/test-results/
+web/playwright-report/
+web/e2e-evidence/

@@ -113,4 +113,22 @@ python -m uv run pytest
 Generation and training run in Google Colab: see [`notebooks/`](notebooks/). Scoring runs locally:
 `python -m text2sql.eval evaluate | compare | errors` (commands in [`CLAUDE.md`](CLAUDE.md)).
 
+## Run the UI (SQL-5, local demo)
+
+The React UI in [`web/`](web/) talks to the FastAPI service, which serves the SQL-5 GGUF models on
+the CPU (one model in memory at a time) and runs SQL read-only on the Spider test databases.
+
+```bash
+# 1. API (needs the GGUF artifact root; a model loads on the first question)
+T2S_ARTIFACT_ROOT=/path/to/text2sql-artifacts python -m uv run python -m text2sql.api --port 8000
+# 2. UI (Node 24): http://localhost:5173
+cd web && npm ci && npm run dev
+```
+
+The API only accepts browser requests from `http://localhost:5173` and `http://127.0.0.1:5173`, so
+the dev server refuses to start on any other port. The Metrics page reads the GGUF benchmark from
+the API and the Hugging Face reference results from `results/sql3` and `results/sql4` (bundled at
+build time). Tests: `npm test`, `npm run coverage`, `npm run lint`, `npm run typecheck`; the live
+end-to-end test against the real API and model is opt-in (`T2S_E2E_LIVE=1 npm run e2e:live`).
+
 The full README (19-point template), results and model card come at SQL-6.
