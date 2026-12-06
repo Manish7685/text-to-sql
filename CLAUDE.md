@@ -28,7 +28,15 @@ design doc). Status lives in the workspace `EXECUTION_TRACKER.md`, one level up 
 | GRPO (Colab) | `notebooks/sql4_grpo.ipynb`: `python -m text2sql.train.grpo merge\|rollout\|smoke\|train --config configs/sql4_grpo.yaml --root DRIVE --work DIR --spider-root ... --manifest ...` |
 | GRPO report / audit | `python -m text2sql.train report --stage DRIVE/sql4/<hash> --val-runs RUN... --base-val SFT_RUN --out results/sql4` · `python -m text2sql.train audit --stage ... --spider-root ... --manifest ... --out results/sql4` |
 | Ablation | `python -m text2sql.eval ablation --runs RUN... --out results/sql4` |
-| API / UI | added at SQL-5 |
+| SQL-5 setup (laptop CPU) | `python -m uv sync --locked --group sql5-cpu` (plain `uv sync` removes this group). Converter env: `python -m uv venv ROOT/sql5/envs/convert --python 3.12` then `python -m uv pip install --python ROOT/sql5/envs/convert/Scripts/python.exe --require-hashes -r tools/requirements-sql5-convert.txt` |
+| SQL-5 RAM / power check | `python -m uv run python -m text2sql.bench ram` (run before every memory-heavy step) |
+| SQL-5 GGUF build | `python -m uv run python -m text2sql.bench build --config configs/sql5_bench.yaml --out ROOT --step merge` · `--step convert --source base\|sft` · `--step quantize --source base\|sft --quant q8_0\|q4_k_m` (ROOT = artifact root outside the repo; merge needs 8 GB free) |
+| SQL-5 GGUF benchmark | `python -m uv run python -m text2sql.generate run --config configs/sql5_gguf.yaml --spider-root ... --manifest data/manifest.json --baseline sft_q4_k_m --out ROOT [--subset-size 50]`, then `python -m text2sql.eval evaluate ... --run ROOT/sql5/<id>` |
+| SQL-5 Drive backup check | `python -m uv run python -m text2sql.bench verify --manifest ROOT/sql5/gguf/manifest.json --dir "G:/My Drive/text2sql/sql5"` |
+| SQL-5 KV-cache experiment | `python -m uv run python -m text2sql.bench kv --config configs/sql5_bench.yaml --gen-config configs/sql5_gguf.yaml --spider-root ... --manifest data/manifest.json --out ROOT [--limit N]` (needs 9 GB free) |
+| SQL-5 report | `python -m uv run python -m text2sql.bench report --runs ROOT/sql5/<id>... --reference base=DRIVE/sql3/base_zero_shot-0743a346eb --reference sft=DRIVE/sql3/sft_zero_shot-9b5596c524 --kv ROOT/sql5/kv/<hash> --out results/sql5` |
+| API (SQL-5 step 2) | `T2S_ARTIFACT_ROOT=ROOT python -m uv run python -m text2sql.api [--port 8000]` (OpenAPI at `/docs`; config `configs/sql5_api.yaml`). Real-model test (opt-in, check RAM first): `T2S_RUN_GGUF_TEST=1 T2S_ARTIFACT_ROOT=ROOT python -m uv run pytest tests/unit/test_api.py::test_real_gguf_end_to_end -s` |
+| UI | SQL-5 step 3 |
 
 ## Rules specific to this repo
 

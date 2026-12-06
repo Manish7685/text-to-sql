@@ -1,0 +1,17 @@
+# SQL-5 step 1: environment for llama.cpp's convert_hf_to_gguf.py at commit
+# 0c1e57098bba43ac29e6e3b677cdceebdd22334f (the llama.cpp bundled in llama-cpp-python 0.3.36).
+# Pins copied from that commit's requirements/requirements-convert_hf_to_gguf.txt (torch, transformers,
+# numpy, sentencepiece, protobuf); tqdm/pyyaml/requests are gguf-py's own dependencies (gguf-py is
+# used from the checkout, not installed). Compiled with hashes into requirements-sql5-convert.txt:
+#   python -m uv pip compile tools/requirements-sql5-convert.in --python-version 3.12 \
+#     --python-platform windows --generate-hashes --exclude-newer 2026-11-19 \
+#     --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
+#     -o tools/requirements-sql5-convert.txt
+torch==2.11.0+cpu
+transformers==4.57.6
+numpy==2.2.6
+sentencepiece==0.2.1
+protobuf==4.25.8
+tqdm
+pyyaml
+requests

@@ -46,6 +46,10 @@ class Prediction(BaseModel):
     attempts: int = Field(1, ge=0)
     error: str | None = Field(None, description="generation error after all retries")
     model: str | None = Field(None, description="model that answered (set by pooled runs)")
+    # SQL-5 CPU benchmark: per-question timings and memory, written on the same line as the
+    # output (so a timing never exists without its prediction). Omitted when None, so records
+    # of every other engine serialise exactly as before.
+    timing: dict[str, Any] | None = Field(None, exclude_if=lambda v: v is None)
 
 
 class ItemResult(BaseModel):

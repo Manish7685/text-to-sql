@@ -1,0 +1,51 @@
+# SQL-5 step 1: GGUF evaluation and CPU benchmark with llama.cpp (P1-R11, R19, R20).
+# Same prompt template, zero-shot prompts, max_new_tokens and seed as the SQL-3/SQL-4 Hugging Face
+# runs (P1-R22); greedy decoding, prompt token IDs from the same Hugging Face tokenizer.
+# Paths are relative to --out (the artifact root, outside the repository). gguf_sha256 is read
+# from sql5/gguf/manifest.json when the file has been built, and becomes part of the experiment ID.
+# n_threads 8 = the 125H's 4 P-cores + 4 of its 8 E-cores (one setting for every variant).
+stage: sql5-gguf-eval
+runs_dir: sql5
+split: test
+seed: 1234
+max_new_tokens: 256
+subset_seed: 1234
+max_failed_runs: 3
+
+baselines:
+  - name: base_f16
+    shots: 0
+    engine: {kind: llamacpp, revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, source: base,
+             quant: f16, gguf: sql5/gguf/base-f16.gguf,
+             tokenizer: sql5/hf/Qwen2.5-Coder-1.5B-Instruct, n_ctx: 4352, n_threads: 8,
+             min_free_gib: 4.5}
+  - name: base_q8_0
+    shots: 0
+    engine: {kind: llamacpp, revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, source: base,
+             quant: q8_0, gguf: sql5/gguf/base-q8_0.gguf,
+             tokenizer: sql5/hf/Qwen2.5-Coder-1.5B-Instruct, n_ctx: 4352, n_threads: 8,
+             min_free_gib: 3.0}
+  - name: base_q4_k_m
+    shots: 0
+    engine: {kind: llamacpp, revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, source: base,
+             quant: q4_k_m, gguf: sql5/gguf/base-q4_k_m.gguf,
+             tokenizer: sql5/hf/Qwen2.5-Coder-1.5B-Instruct, n_ctx: 4352, n_threads: 8,
+             min_free_gib: 2.5}
+  - name: sft_f16
+    shots: 0
+    engine: {kind: llamacpp, revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, source: sft,
+             quant: f16, gguf: sql5/gguf/sft-f16.gguf,
+             tokenizer: sql5/hf/Qwen2.5-Coder-1.5B-Instruct, n_ctx: 4352, n_threads: 8,
+             min_free_gib: 4.5}
+  - name: sft_q8_0
+    shots: 0
+    engine: {kind: llamacpp, revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, source: sft,
+             quant: q8_0, gguf: sql5/gguf/sft-q8_0.gguf,
+             tokenizer: sql5/hf/Qwen2.5-Coder-1.5B-Instruct, n_ctx: 4352, n_threads: 8,
+             min_free_gib: 3.0}
+  - name: sft_q4_k_m
+    shots: 0
+    engine: {kind: llamacpp, revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a, source: sft,
+             quant: q4_k_m, gguf: sql5/gguf/sft-q4_k_m.gguf,
+             tokenizer: sql5/hf/Qwen2.5-Coder-1.5B-Instruct, n_ctx: 4352, n_threads: 8,
+             min_free_gib: 2.5}

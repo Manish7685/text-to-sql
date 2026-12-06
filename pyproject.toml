@@ -10,6 +10,7 @@ requires-python = ">=3.12,<3.14"
 # Local/CPU dependencies only. GPU training dependencies are installed in Colab from
 # notebooks/requirements-colab.txt and are deliberately not part of uv.lock.
 dependencies = [
+    "fastapi>=0.165,<1",
     "matplotlib>=3.10,<4",
     "nltk>=3.9,<4",
     "pydantic>=2.14,<3",
@@ -19,10 +20,12 @@ dependencies = [
     "sqlparse>=0.5,<0.6",
     "tqdm>=4.66,<5",
     "tzdata>=2025.2 ; sys_platform == 'win32'",
+    "uvicorn>=0.54,<1",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28,<0.29",
     "mypy>=2.4,<3",
     "pre-commit>=4.7,<5",
     "pytest>=9.2,<10",
@@ -30,11 +33,34 @@ dev = [
     "ruff==0.17.6",
     "types-pyyaml>=6,<7",
 ]
+# SQL-5 step 1 (laptop CPU): merge the SFT adapter, quantize, benchmark GGUF with llama.cpp and run
+# the Transformers KV-cache experiment. Not installed by CI (`uv sync` installs only `dev`).
+# Versions verified 2026-12-03: llama-cpp-python 0.3.36 bundles llama.cpp 0c1e570; transformers/peft
+# match the Colab evaluation environment. GGUF conversion runs in a separate environment
+# (tools/requirements-sql5-convert.txt) because llama.cpp pins transformers 4.57.6.
+sql5-cpu = [
+    "llama-cpp-python==0.3.36 ; sys_platform == 'win32'",
+    "peft==0.21.2",
+    "psutil==7.1.3",
+    "torch==2.11.0",
+    "transformers==5.22.1",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+llama-cpp-python = { url = "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl" }
 
 [tool.uv]
 # Supply-chain guard for the SQL-2 evaluator dependencies: resolve them (and their transitive
-# dependencies) only to releases at least ~2 weeks old at the time they were added (2026-11-25).
-exclude-newer-package = { nltk = "2026-11-11T00:00:00Z", regex = "2026-11-11T00:00:00Z", sqlparse = "2026-11-11T00:00:00Z", tqdm = "2026-11-11T00:00:00Z", joblib = "2026-11-11T00:00:00Z", click = "2026-11-11T00:00:00Z", tzdata = "2026-11-11T00:00:00Z", fonttools = "2026-11-11T00:00:00Z", numpy = "2026-11-11T00:00:00Z", pillow = "2026-11-11T00:00:00Z", contourpy = "2026-11-11T00:00:00Z", kiwisolver = "2026-11-11T00:00:00Z", pyparsing = "2026-11-11T00:00:00Z", python-dateutil = "2026-11-11T00:00:00Z", matplotlib = "2026-11-11T00:00:00Z", cycler = "2026-11-11T00:00:00Z" }
+# dependencies) only to releases at least ~2 weeks old at the time they were added (2026-11-25;
+# SQL-5 CPU group added 2026-12-03 with cutoff 2026-11-19; SQL-5 API deps added 2026-12-06 with cutoff
+# 2026-11-22; torch is pinned exactly on the PyTorch index).
+exclude-newer-package = { nltk = "2026-11-11T00:00:00Z", regex = "2026-11-11T00:00:00Z", sqlparse = "2026-11-11T00:00:00Z", tqdm = "2026-11-11T00:00:00Z", joblib = "2026-11-11T00:00:00Z", click = "2026-11-11T00:00:00Z", tzdata = "2026-11-11T00:00:00Z", fonttools = "2026-11-11T00:00:00Z", numpy = "2026-11-11T00:00:00Z", pillow = "2026-11-11T00:00:00Z", contourpy = "2026-11-11T00:00:00Z", kiwisolver = "2026-11-11T00:00:00Z", pyparsing = "2026-11-11T00:00:00Z", python-dateutil = "2026-11-11T00:00:00Z", matplotlib = "2026-11-11T00:00:00Z", cycler = "2026-11-11T00:00:00Z", accelerate = "2026-11-19T00:00:00Z", "annotated-doc" = "2026-11-19T00:00:00Z", anyio = "2026-11-19T00:00:00Z", diskcache = "2026-11-19T00:00:00Z", fsspec = "2026-11-19T00:00:00Z", h11 = "2026-11-19T00:00:00Z", "hf-xet" = "2026-11-19T00:00:00Z", httpcore2 = "2026-11-19T00:00:00Z", httpx2 = "2026-11-19T00:00:00Z", "httpx2-jsfetch" = "2026-11-19T00:00:00Z", "huggingface-hub" = "2026-11-19T00:00:00Z", idna = "2026-11-19T00:00:00Z", jinja2 = "2026-11-19T00:00:00Z", "markdown-it-py" = "2026-11-19T00:00:00Z", markupsafe = "2026-11-19T00:00:00Z", mdurl = "2026-11-19T00:00:00Z", mpmath = "2026-11-19T00:00:00Z", networkx = "2026-11-19T00:00:00Z", peft = "2026-11-19T00:00:00Z", psutil = "2026-11-19T00:00:00Z", rich = "2026-11-19T00:00:00Z", safetensors = "2026-11-19T00:00:00Z", setuptools = "2026-11-19T00:00:00Z", shellingham = "2026-11-19T00:00:00Z", sympy = "2026-11-19T00:00:00Z", tokenizers = "2026-11-19T00:00:00Z", transformers = "2026-11-19T00:00:00Z", truststore = "2026-11-19T00:00:00Z", typer = "2026-11-19T00:00:00Z", requests = "2026-11-19T00:00:00Z", urllib3 = "2026-11-19T00:00:00Z", certifi = "2026-11-19T00:00:00Z", "charset-normalizer" = "2026-11-19T00:00:00Z", sniffio = "2026-11-19T00:00:00Z", fastapi = "2026-11-22T00:00:00Z", starlette = "2026-11-22T00:00:00Z", uvicorn = "2026-11-22T00:00:00Z", httpx = "2026-11-22T00:00:00Z", httpcore = "2026-11-22T00:00:00Z", typing-inspection = "2026-11-22T00:00:00Z", colorama = "2026-11-22T00:00:00Z", "opentelemetry-api" = "2026-11-22T00:00:00Z" }
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14"]
@@ -64,14 +90,20 @@ plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
 # GPU-only and Colab-only libraries (torch, unsloth, gdown, ...) are not installed locally;
-# nltk is installed but ships no type information.
-module = ["numpy", "numpy.*", "torch", "torch.*", "unsloth", "unsloth.*", "trl", "trl.*", "transformers", "transformers.*", "peft", "peft.*", "datasets", "datasets.*", "gdown", "gdown.*", "nltk", "nltk.*", "google", "google.*", "huggingface_hub", "huggingface_hub.*"]
+# nltk is installed but ships no type information. The SQL-5 CPU group (torch, transformers, peft,
+# llama_cpp, psutil) is installed on the laptop but not in CI: follow_imports = "skip" treats
+# them as untyped everywhere, so local mypy matches CI and never type-checks torch itself.
+module = ["numpy", "numpy.*", "torch", "torch.*", "unsloth", "unsloth.*", "trl", "trl.*", "transformers", "transformers.*", "peft", "peft.*", "datasets", "datasets.*", "gdown", "gdown.*", "nltk", "nltk.*", "google", "google.*", "huggingface_hub", "huggingface_hub.*", "llama_cpp", "llama_cpp.*", "psutil", "psutil.*"]
 ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
-markers = ["smoke: fast checks that a fresh clone installs and imports"]
+markers = [
+    "smoke: fast checks that a fresh clone installs and imports",
+    "gguf: opt-in real-model test (T2S_RUN_GGUF_TEST=1, needs the GGUF files and free RAM)",
+]
 
 [tool.coverage.run]
 source = ["text2sql"]

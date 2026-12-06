@@ -83,6 +83,19 @@ def adapter_record(adapter: Path) -> dict[str, str]:
     return {"path": str(adapter), "sha256": h.hexdigest()}
 
 
+def render_prompt(tokenizer: Any, item: PromptItem) -> str:
+    """The chat-template text every Hugging Face and llama.cpp run generates from (SQL-5 parity)."""
+    return str(
+        tokenizer.apply_chat_template(item.messages, tokenize=False, add_generation_prompt=True)
+    )
+
+
+def prompt_token_ids(tokenizer: Any, text: str) -> list[int]:
+    """Token IDs of a rendered prompt exactly as :meth:`HFGenerator._decode` encodes them
+    (the chat template already contains the special tokens, so none are added)."""
+    return list(tokenizer([text], add_special_tokens=False)["input_ids"][0])
+
+
 def _is_oom(exc: BaseException) -> bool:
     text = f"{type(exc).__name__} {exc}".lower()
     return "out of memory" in text or "outofmemory" in text
@@ -186,11 +199,7 @@ class HFGenerator:
         }
 
     def render(self, item: PromptItem) -> str:
-        return str(
-            self.tokenizer.apply_chat_template(
-                item.messages, tokenize=False, add_generation_prompt=True
-            )
-        )
+        return render_prompt(self.tokenizer, item)
 
     def generate(self, batch: Sequence[PromptItem]) -> list[GenOutput]:
         try:

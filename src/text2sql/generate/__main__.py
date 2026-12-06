@@ -16,6 +16,11 @@ split, subset, dataset manifest), so a changed setting starts a new directory.
 exists for the key (a metadata call). With ``--call`` it also makes ONE real generation request
 (it counts against the daily quota).
 
+SQL-5 reuses it for GGUF files on the laptop CPU (``kind: llamacpp`` in
+``configs/sql5_gguf.yaml``): runs go to ``ROOT/sql5/<experiment_id>/``, the GGUF hash (from the
+manifest next to the file) is part of the experiment ID, and ``--subset-size N`` runs a seeded
+difficulty-stratified pilot of N questions in its own directory.
+
 SQL-3 reuses this runner: ``--split val|test`` overrides the config's split and
 ``--adapter sql3/<hash>/checkpoints/checkpoint-N`` (relative to ``--out``) merges a LoRA
 adapter into the fp16 base. Both are part of the experiment ID and of ``meta.json``.
@@ -45,6 +50,7 @@ from text2sql.config import (
     GeminiPoolMember,
     GroqEngine,
     HFEngine,
+    LlamaCppEngine,
     load_config,
 )
 from text2sql.data.spider import (
@@ -171,7 +177,9 @@ class Plan:
                 "manifest_config_hash": self.manifest.config_hash,
             },
             model_id=model_label(engine),
-            model_revision=engine.revision if isinstance(engine, HFEngine) else None,
+            model_revision=engine.revision
+            if isinstance(engine, HFEngine | LlamaCppEngine)
+            else None,
             prompt_version=self.prompt_version,
             generation=generation
             | {"shots": [s.id for s in self.shots]}
@@ -189,6 +197,9 @@ class Plan:
 def model_label(engine: Engine) -> str:
     if isinstance(engine, HFEngine):
         return engine.model_id
+    if isinstance(engine, LlamaCppEngine):
+        source = "base" if engine.source == "base" else "SFT merged"
+        return f"{engine.model_id} ({source}, GGUF {engine.quant.upper()})"
     if isinstance(engine, GeminiPoolEngine):
         return "gemini_pool[" + ",".join(m.model for m in engine.members) + "]"
     return engine.model
@@ -232,6 +243,16 @@ def build_generator(plan: Plan, run_dir: Path) -> tuple[Generator, dict[str, Any
             max_input_tokens=engine.max_input_tokens,
         )
         return hf, hf.settings_record() | {"batch_size": engine.batch_size}
+    if isinstance(engine, LlamaCppEngine):
+        from text2sql.generate.llamacpp import LlamaCppGenerator
+
+        lc = LlamaCppGenerator.load(
+            engine,
+            run_dir.parent.parent,
+            max_new_tokens=plan.cfg.max_new_tokens,
+            seed=plan.cfg.seed,
+        )
+        return lc, lc.settings_record(engine)
     if isinstance(engine, GeminiPoolEngine):
         return _gemini_pool(plan, engine, run_dir)
     require_verified(engine)
@@ -344,7 +365,11 @@ def run(plan: Plan, out_root: Path, limit: int | None) -> RunSummary:
         if old.experiment_id != plan.experiment_id or old.prompt_version != plan.prompt_version:
             raise SystemExit(f"{meta_path} belongs to a different run")
     else:
-        write_json_atomic(meta_path, plan.meta(settings).model_dump(mode="json"))
+        meta = plan.meta(settings)
+        host = getattr(generator, "host", None)
+        if host:  # SQL-5: the CPU machine the timings come from
+            meta.hardware["host"] = host
+        write_json_atomic(meta_path, meta.model_dump(mode="json"))
     batch = plan.spec.engine.batch_size if isinstance(plan.spec.engine, HFEngine) else 1
 
     def progress(s: RunSummary) -> None:
@@ -370,6 +395,9 @@ def run(plan: Plan, out_root: Path, limit: int | None) -> RunSummary:
         "finish_reasons": dict(Counter(u.get("finish_reason") for u in usage or [])),
         "oom_events": getattr(generator, "oom_events", 0),
     }
+    session = getattr(generator, "session_info", None)
+    if session:  # SQL-5: load time, power and RAM of this session (a resumed run has several)
+        log["session"] = session
     with (run_dir / "generation_log.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps(log, default=str) + "\n")
     if is_complete(run_dir / "predictions.jsonl", ids, plan.cfg.max_failed_runs):
@@ -387,7 +415,7 @@ def preflight(plan: Plan, call: bool, out_root: Path | None = None) -> dict[str,
     (counted in the shared ledger, every safeguard active).
     """
     engine = plan.spec.engine
-    if isinstance(engine, HFEngine):
+    if isinstance(engine, HFEngine | LlamaCppEngine):
         raise SystemExit("preflight is for API baselines (Gemini, Groq)")
     if isinstance(engine, GeminiPoolEngine):
         return _pool_preflight(engine, call)
@@ -452,6 +480,16 @@ def _pool_preflight(engine: GeminiPoolEngine, call: bool) -> dict[str, Any]:
     return report
 
 
+def gguf_sha_from_manifest(out_root: Path, gguf: str) -> str | None:
+    """The recorded SHA-256 of ``gguf`` from ``manifest.json`` in the same folder, if built."""
+    path = out_root / gguf
+    manifest = path.parent / "manifest.json"
+    if not manifest.is_file():
+        return None
+    entry = json.loads(manifest.read_text(encoding="utf-8")).get("files", {}).get(path.name)
+    return str(entry["sha256"]) if entry else None
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="text2sql.generate")
     p.add_argument("command", choices=["shots", "limits", "run", "preflight"])
@@ -466,6 +504,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--adapter", help="HF baselines: LoRA adapter dir relative to --out")
     p.add_argument("--base-adapter", help="adapter merged before --adapter (GRPO on merged SFT)")
     p.add_argument("--schema-variant", choices=["full", "tables", "columns", "samples"])
+    p.add_argument("--subset-size", type=int, help="seeded stratified subset (SQL-5 pilot)")
     a = p.parse_args(argv)
     cfg = load_config(a.config, BaselinesConfig)
     if a.split:
@@ -485,6 +524,13 @@ def main(argv: list[str] | None = None) -> None:
         p.error("--base-adapter needs --adapter")
     if a.schema_variant:
         spec = spec.model_copy(update={"schema_variant": a.schema_variant})
+    if a.subset_size:
+        spec = spec.model_copy(update={"subset_size": a.subset_size})
+    if isinstance(spec.engine, LlamaCppEngine) and spec.engine.gguf_sha256 is None and a.out:
+        sha = gguf_sha_from_manifest(a.out, spec.engine.gguf)
+        spec = spec.model_copy(
+            update={"engine": spec.engine.model_copy(update={"gguf_sha256": sha})}
+        )
     manifest = Manifest.model_validate_json(a.manifest.read_text(encoding="utf-8"))
     plan = Plan(cfg, spec, a.spider_root, manifest)
     if a.command == "shots":

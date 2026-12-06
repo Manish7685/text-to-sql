@@ -21,9 +21,9 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from text2sql.eval.records import Prediction, append_jsonl, read_jsonl, write_jsonl
 from text2sql.prompting import Message
@@ -45,6 +45,7 @@ class GenOutput:
     attempts: int = 1
     error: str | None = None
     model: str | None = None  # which model answered (pooled runs)
+    timing: dict[str, Any] | None = None  # SQL-5 CPU benchmark measurements
 
 
 class QuotaExhausted(Exception):
@@ -85,7 +86,7 @@ class TooManyFailures(RuntimeError):
     """Many consecutive failures: something systemic is wrong (bad config, model, network)."""
 
 
-def repair_jsonl(path: Path) -> int:
+def repair_jsonl(path: Path, model: type[BaseModel] = Prediction) -> int:
     """Drop a torn final line (interrupted write) so appends start on a clean line.
 
     Returns how many records were kept. Corruption anywhere else raises, as in ``read_jsonl``.
@@ -93,7 +94,7 @@ def repair_jsonl(path: Path) -> int:
     if not path.is_file():
         return 0
     raw = path.read_bytes()
-    records = read_jsonl(path, Prediction)
+    records = read_jsonl(path, model)
     lines = [ln for ln in raw.decode("utf-8").splitlines() if ln.strip()]
     torn = len(lines) != len(records) or (raw and not raw.endswith(b"\n"))
     if torn:
@@ -123,6 +124,7 @@ def _record(item: PromptItem, out: GenOutput) -> Prediction:
             attempts=out.attempts,
             error=out.error or "generation failed",
             model=out.model,
+            timing=out.timing,
         )
     ex = extract_sql(out.text)
     return Prediction(
@@ -134,6 +136,7 @@ def _record(item: PromptItem, out: GenOutput) -> Prediction:
         attempts=out.attempts,
         error=out.error,
         model=out.model,
+        timing=out.timing,
     )
 
 

@@ -432,7 +432,52 @@ class GroqEngine(_ApiEngine):
         }
 
 
-Engine = HFEngine | GeminiEngine | GeminiPoolEngine | GroqEngine
+GgufQuant = Literal["f16", "q8_0", "q4_k_m"]
+
+
+class LlamaCppEngine(StrictModel):
+    """SQL-5: greedy generation from a GGUF file with llama.cpp on the laptop CPU.
+
+    Parity with :class:`HFEngine`: the prompt is rendered and tokenized by the same Hugging Face
+    tokenizer and the token IDs are given to llama.cpp; the output IDs are decoded by that
+    tokenizer. Paths are relative to the artifact root (``--out``), outside the repository.
+    """
+
+    kind: Literal["llamacpp"] = "llamacpp"
+    model_id: str = BASE_MODEL_ID  # the Hugging Face model the GGUF was converted from
+    revision: str | None = None
+    source: Literal["base", "sft"]  # base weights, or base + SFT adapter merged in fp16
+    quant: GgufQuant
+    gguf: str  # GGUF file, relative to --out
+    gguf_sha256: str | None = None  # None: read from the GGUF manifest next to the file
+    tokenizer: str  # Hugging Face tokenizer directory, relative to --out
+    n_ctx: int = Field(4352, ge=512)  # max_input_tokens + max_new_tokens
+    n_threads: int = Field(8, ge=1)
+    n_batch: int = Field(512, ge=1)
+    max_input_tokens: int = Field(4096, ge=256)
+    batch_size: Literal[1] = 1  # one prompt at a time (CPU latency per question)
+    # Safety gates (not part of the experiment ID): free RAM before loading, mains power.
+    min_free_gib: float = Field(3.0, ge=0)
+    require_ac_power: bool = True
+
+    def identity(self) -> dict[str, object]:
+        """The file hash defines the weights; threads and batch are included because a run's
+        timings are only comparable under the same settings."""
+        return {
+            "kind": self.kind,
+            "model": self.model_id,
+            "revision": self.revision,
+            "source": self.source,
+            "quant": self.quant,
+            "gguf_sha256": self.gguf_sha256,
+            "n_ctx": self.n_ctx,
+            "n_threads": self.n_threads,
+            "n_batch": self.n_batch,
+            "max_input_tokens": self.max_input_tokens,
+        }
+
+
+Engine = HFEngine | GeminiEngine | GeminiPoolEngine | GroqEngine | LlamaCppEngine
 
 
 class BaselineSpec(StrictModel):
@@ -451,8 +496,8 @@ class FewShotConfig(StrictModel):
 class BaselinesConfig(StrictModel):
     """SQL-2 baselines (P1-M4): identical prompts, decoding and seeds across systems."""
 
-    stage: Literal["sql2-baselines", "sql3-eval", "sql4-eval"] = "sql2-baselines"
-    runs_dir: Literal["sql2", "sql3", "sql4"] = (
+    stage: Literal["sql2-baselines", "sql3-eval", "sql4-eval", "sql5-gguf-eval"] = "sql2-baselines"
+    runs_dir: Literal["sql2", "sql3", "sql4", "sql5"] = (
         "sql2"  # run folders: <out>/<runs_dir>/<experiment_id>/
     )
     split: Literal["val", "test"] = "test"
@@ -475,6 +520,52 @@ class BaselinesConfig(StrictModel):
             if b.name == name:
                 return b
         raise KeyError(f"unknown baseline {name!r}; known: {[b.name for b in self.baselines]}")
+
+
+class GgufBuildConfig(StrictModel):
+    """SQL-5 step 1: merge the SFT adapter on the CPU, convert to GGUF F16, quantize.
+
+    Every path is relative to the artifact root (``--out``), outside the repository.
+    """
+
+    base_model_id: str = BASE_MODEL_ID
+    base_revision: str
+    base_dir: str  # local snapshot of base_revision (Hugging Face layout)
+    base_weights_sha256: str  # model.safetensors of base_dir
+    adapter_dir: str  # SFT checkpoint used in SQL-3/SQL-4
+    adapter_sha256: str  # adapter_model.safetensors
+    merged_dir: str  # output: base + adapter merged in fp16 (as in the Colab evaluation)
+    gguf_dir: str  # output: <source>-<quant>.gguf and manifest.json
+    convert_python: str  # interpreter of the separate converter environment
+    convert_script: str  # llama.cpp convert_hf_to_gguf.py at llama_cpp_commit
+    llama_cpp_commit: str  # the llama.cpp commit bundled in llama-cpp-python
+    quant_types: tuple[Literal["q8_0", "q4_k_m"], ...] = ("q8_0", "q4_k_m")
+    quantize_threads: int = Field(8, ge=1)
+    # Free RAM (GiB) required before each step starts.
+    min_free_gib_merge: float = Field(8.0, ge=0)
+    min_free_gib_convert: float = Field(4.0, ge=0)
+    min_free_gib_quantize: float = Field(3.0, ge=0)
+
+
+class KVCacheConfig(StrictModel):
+    """SQL-5 KV-cache experiment: Transformers on the CPU, FP32, cache on vs off."""
+
+    model_dir: str  # merged SFT model, relative to --out
+    tokenizer_dir: str  # same tokenizer as every other run
+    dtype: Literal["float32"] = "float32"  # owner decision 2026-12-03
+    n_questions: int = Field(40, ge=2)  # difficulty-stratified subset of the test split
+    prompts_from: str = "sft_f16"  # baseline in the generation config whose prompts are used
+    max_new_tokens: int = Field(256, ge=1)
+    threads: int = Field(8, ge=1)
+    min_free_gib: float = Field(9.0, ge=0)
+    require_ac_power: bool = True
+
+
+class Sql5Config(StrictModel):
+    stage: Literal["sql5-bench"] = "sql5-bench"
+    seed: int = 1234
+    build: GgufBuildConfig
+    kv: KVCacheConfig
 
 
 def load_config[T: StrictModel](path: Path, model: type[T]) -> T:
