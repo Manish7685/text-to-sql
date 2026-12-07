@@ -1,0 +1,781 @@
+{
+  "gguf": [
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.7782,
+          "ex": 0.8347,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.1084,
+          "ex": 0.4337,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.2414,
+          "ex": 0.5,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.2691,
+          "ex": 0.6525,
+          "n": 446
+        }
+      },
+      "em": 0.3607,
+      "em_ci95": [
+        0.2986463620981388,
+        0.4274193548387097
+      ],
+      "empty_result_rate": 0.087,
+      "engine": "llama.cpp",
+      "ex_ci95": [
+        0.5489021956087824,
+        0.7257751937984496
+      ],
+      "ex_single_db": 0.6354,
+      "exec_latency_ms": {
+        "max": 3242.95,
+        "mean": 12.689,
+        "p50": 0.906,
+        "p95": 2.378
+      },
+      "execution_error_rate": 0.1741,
+      "execution_success_rate": 0.8211,
+      "gen_latency_ms": {
+        "max": 47536.187,
+        "mean": 13402.77,
+        "p50": 12093.358,
+        "p95": 26030.848
+      },
+      "generation_error_rate": 0.0,
+      "gguf_bytes": 3093669664,
+      "gguf_sha256": "7011225229748fc8c29d0efeb2578d20932c1e83f04c8ff8c634f9fd04339ba1",
+      "invalid_sql_rate": 0.0,
+      "label": "base GGUF F16",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct (base, GGUF F16)",
+      "n": 1034,
+      "n_threads": 8,
+      "no_sql_rate": 0.0048,
+      "prompt_version": "p-0shot-fe5478df10",
+      "quant": "f16",
+      "run": "base_f16-78710b9bd3",
+      "source": "base",
+      "timeout_rate": 0.0,
+      "timing": {
+        "ac_power_all": true,
+        "generation_hours": 3.85,
+        "gguf_tokenizer_match": 1034,
+        "mean_gen_tokens": 37.9,
+        "mean_prompt_tokens": 288.6,
+        "mean_total_ms": 13402.77,
+        "median_decode_tok_s": 7.767,
+        "median_prompt_tok_s": 34.138,
+        "median_total_ms": 12101.159,
+        "median_ttft_ms": 7193.091,
+        "n_timed": 1034,
+        "other_special_tokens": 0,
+        "p90_total_ms": 21974.671,
+        "p90_ttft_ms": 15190.109,
+        "peak_rss_mib": 3579.6,
+        "sessions": 1,
+        "stop": {
+          "eos": 1030,
+          "max_new_tokens": 4
+        }
+      },
+      "valid_sql_rate": 0.9952
+    },
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.7782,
+          "ex": 0.8347,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.1145,
+          "ex": 0.4157,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.2529,
+          "ex": 0.5,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.2803,
+          "ex": 0.648,
+          "n": 446
+        }
+      },
+      "em": 0.3685,
+      "em_ci95": [
+        0.3033620015637217,
+        0.44005449591280654
+      ],
+      "empty_result_rate": 0.089,
+      "engine": "llama.cpp",
+      "ex_ci95": [
+        0.5364181662382177,
+        0.7303058387395737
+      ],
+      "ex_single_db": 0.6306,
+      "exec_latency_ms": {
+        "max": 10389.608,
+        "mean": 38.975,
+        "p50": 2.922,
+        "p95": 5.328
+      },
+      "execution_error_rate": 0.1809,
+      "execution_success_rate": 0.8162,
+      "gen_latency_ms": {
+        "max": 31780.746,
+        "mean": 11100.129,
+        "p50": 9816.749,
+        "p95": 21625.702
+      },
+      "generation_error_rate": 0.0,
+      "gguf_bytes": 1646573344,
+      "gguf_sha256": "463a5b34bac71a41282a6936c241f9da31cffde47a2cb0573d3c6385ff69a149",
+      "invalid_sql_rate": 0.0,
+      "label": "base GGUF Q8_0",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct (base, GGUF Q8_0)",
+      "n": 1034,
+      "n_threads": 8,
+      "no_sql_rate": 0.0029,
+      "prompt_version": "p-0shot-fe5478df10",
+      "quant": "q8_0",
+      "run": "base_q8_0-05c71b2952",
+      "source": "base",
+      "timeout_rate": 0.0,
+      "timing": {
+        "ac_power_all": true,
+        "generation_hours": 3.188,
+        "gguf_tokenizer_match": 1034,
+        "mean_gen_tokens": 38.0,
+        "mean_prompt_tokens": 288.6,
+        "mean_total_ms": 11100.129,
+        "median_decode_tok_s": 14.846,
+        "median_prompt_tok_s": 32.998,
+        "median_total_ms": 9819.688,
+        "median_ttft_ms": 7301.012,
+        "n_timed": 1034,
+        "other_special_tokens": 0,
+        "p90_total_ms": 18458.167,
+        "p90_ttft_ms": 14900.564,
+        "peak_rss_mib": 2228.3,
+        "sessions": 1,
+        "stop": {
+          "eos": 1031,
+          "max_new_tokens": 3
+        }
+      },
+      "valid_sql_rate": 0.9971
+    },
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.754,
+          "ex": 0.8105,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.1084,
+          "ex": 0.4398,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.2414,
+          "ex": 0.4713,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.2287,
+          "ex": 0.639,
+          "n": 446
+        }
+      },
+      "em": 0.3375,
+      "em_ci95": [
+        0.2786729857819905,
+        0.40401505646173147
+      ],
+      "empty_result_rate": 0.088,
+      "engine": "llama.cpp",
+      "ex_ci95": [
+        0.524547803617571,
+        0.718609865470852
+      ],
+      "ex_single_db": 0.6199,
+      "exec_latency_ms": {
+        "max": 883.202,
+        "mean": 6.51,
+        "p50": 1.203,
+        "p95": 5.511
+      },
+      "execution_error_rate": 0.1818,
+      "execution_success_rate": 0.8182,
+      "gen_latency_ms": {
+        "max": 17300.394,
+        "mean": 6183.751,
+        "p50": 5784.677,
+        "p95": 11725.929
+      },
+      "generation_error_rate": 0.0,
+      "gguf_bytes": 986048800,
+      "gguf_sha256": "b0dd3160fb68280ba309a7f144e568552f2e5038dfab53e227ea74128d44f896",
+      "invalid_sql_rate": 0.0,
+      "label": "base GGUF Q4_K_M",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct (base, GGUF Q4_K_M)",
+      "n": 1034,
+      "n_threads": 8,
+      "no_sql_rate": 0.0,
+      "prompt_version": "p-0shot-fe5478df10",
+      "quant": "q4_k_m",
+      "run": "base_q4_k_m-dacf68a5d1",
+      "source": "base",
+      "timeout_rate": 0.0,
+      "timing": {
+        "ac_power_all": true,
+        "generation_hours": 1.776,
+        "gguf_tokenizer_match": 1034,
+        "mean_gen_tokens": 38.2,
+        "mean_prompt_tokens": 288.6,
+        "mean_total_ms": 6183.751,
+        "median_decode_tok_s": 17.876,
+        "median_prompt_tok_s": 69.744,
+        "median_total_ms": 5789.179,
+        "median_ttft_ms": 3517.013,
+        "n_timed": 1034,
+        "other_special_tokens": 0,
+        "p90_total_ms": 9803.163,
+        "p90_ttft_ms": 6960.159,
+        "peak_rss_mib": 2201.4,
+        "sessions": 3,
+        "stop": {
+          "eos": 1034
+        }
+      },
+      "valid_sql_rate": 1.0
+    },
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.9032,
+          "ex": 0.9113,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.3976,
+          "ex": 0.4578,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.5517,
+          "ex": 0.6609,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.7265,
+          "ex": 0.7803,
+          "n": 446
+        }
+      },
+      "em": 0.6867,
+      "em_ci95": [
+        0.6111611161116112,
+        0.7741935483870968
+      ],
+      "empty_result_rate": 0.0774,
+      "engine": "llama.cpp",
+      "ex_ci95": [
+        0.6564315352697095,
+        0.8322496749024707
+      ],
+      "ex_single_db": 0.7398,
+      "exec_latency_ms": {
+        "max": 488.394,
+        "mean": 4.899,
+        "p50": 1.057,
+        "p95": 1.923
+      },
+      "execution_error_rate": 0.0803,
+      "execution_success_rate": 0.9197,
+      "gen_latency_ms": {
+        "max": 36174.88,
+        "mean": 11357.002,
+        "p50": 9959.249,
+        "p95": 22243.456
+      },
+      "generation_error_rate": 0.0,
+      "gguf_bytes": 3093669056,
+      "gguf_sha256": "fbf4325606d69bc33e38228e790e4e5e6f85e462517a40581b44ca7ffebd9c04",
+      "invalid_sql_rate": 0.0,
+      "label": "sft GGUF F16",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct (SFT merged, GGUF F16)",
+      "n": 1034,
+      "n_threads": 8,
+      "no_sql_rate": 0.0,
+      "prompt_version": "p-0shot-fe5478df10",
+      "quant": "f16",
+      "run": "sft_f16-c55962f360",
+      "source": "sft",
+      "timeout_rate": 0.0,
+      "timing": {
+        "ac_power_all": true,
+        "generation_hours": 3.262,
+        "gguf_tokenizer_match": 1034,
+        "mean_gen_tokens": 33.3,
+        "mean_prompt_tokens": 288.6,
+        "mean_total_ms": 11357.002,
+        "median_decode_tok_s": 8.712,
+        "median_prompt_tok_s": 38.259,
+        "median_total_ms": 9959.787,
+        "median_ttft_ms": 6441.718,
+        "n_timed": 1034,
+        "other_special_tokens": 0,
+        "p90_total_ms": 19056.922,
+        "p90_ttft_ms": 14340.269,
+        "peak_rss_mib": 3575.7,
+        "sessions": 1,
+        "stop": {
+          "eos": 1034
+        }
+      },
+      "valid_sql_rate": 1.0
+    },
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.9032,
+          "ex": 0.9113,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.4036,
+          "ex": 0.4518,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.5517,
+          "ex": 0.6609,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.7242,
+          "ex": 0.7803,
+          "n": 446
+        }
+      },
+      "em": 0.6867,
+      "em_ci95": [
+        0.608843537414966,
+        0.7746144721233689
+      ],
+      "empty_result_rate": 0.0774,
+      "engine": "llama.cpp",
+      "ex_ci95": [
+        0.6546489563567363,
+        0.8331374853113983
+      ],
+      "ex_single_db": 0.7389,
+      "exec_latency_ms": {
+        "max": 379.866,
+        "mean": 3.71,
+        "p50": 0.814,
+        "p95": 1.743
+      },
+      "execution_error_rate": 0.0812,
+      "execution_success_rate": 0.9188,
+      "gen_latency_ms": {
+        "max": 30714.186,
+        "mean": 10029.128,
+        "p50": 8833.227,
+        "p95": 20592.197
+      },
+      "generation_error_rate": 0.0,
+      "gguf_bytes": 1646572736,
+      "gguf_sha256": "6b7a6e6f4012aebeb1da1a7b936d4fe3afc7229eb7458e64b6ab2a3e75213f73",
+      "invalid_sql_rate": 0.0,
+      "label": "sft GGUF Q8_0",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct (SFT merged, GGUF Q8_0)",
+      "n": 1034,
+      "n_threads": 8,
+      "no_sql_rate": 0.0,
+      "prompt_version": "p-0shot-fe5478df10",
+      "quant": "q8_0",
+      "run": "sft_q8_0-ddeb9c9a10",
+      "source": "sft",
+      "timeout_rate": 0.0,
+      "timing": {
+        "ac_power_all": true,
+        "generation_hours": 2.881,
+        "gguf_tokenizer_match": 1034,
+        "mean_gen_tokens": 33.4,
+        "mean_prompt_tokens": 288.6,
+        "mean_total_ms": 10029.128,
+        "median_decode_tok_s": 15.787,
+        "median_prompt_tok_s": 35.703,
+        "median_total_ms": 8842.355,
+        "median_ttft_ms": 6835.257,
+        "n_timed": 1034,
+        "other_special_tokens": 0,
+        "p90_total_ms": 16663.115,
+        "p90_ttft_ms": 14787.829,
+        "peak_rss_mib": 2231.4,
+        "sessions": 1,
+        "stop": {
+          "eos": 1034
+        }
+      },
+      "valid_sql_rate": 1.0
+    },
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.8508,
+          "ex": 0.9032,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.4036,
+          "ex": 0.4398,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.5747,
+          "ex": 0.6437,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.6973,
+          "ex": 0.7534,
+          "n": 446
+        }
+      },
+      "em": 0.6663,
+      "em_ci95": [
+        0.5839350180505415,
+        0.7641277641277642
+      ],
+      "empty_result_rate": 0.087,
+      "engine": "llama.cpp",
+      "ex_ci95": [
+        0.6350123864574732,
+        0.8161849710982659
+      ],
+      "ex_single_db": 0.7205,
+      "exec_latency_ms": {
+        "max": 855.358,
+        "mean": 5.868,
+        "p50": 0.94,
+        "p95": 4.392
+      },
+      "execution_error_rate": 0.0899,
+      "execution_success_rate": 0.9101,
+      "gen_latency_ms": {
+        "max": 21312.346,
+        "mean": 6090.194,
+        "p50": 5292.102,
+        "p95": 12507.616
+      },
+      "generation_error_rate": 0.0,
+      "gguf_bytes": 986048192,
+      "gguf_sha256": "1364f3d37347c3a91602d530ac0191ba53e373839fa9a4d2fa76553c9a704f63",
+      "invalid_sql_rate": 0.0,
+      "label": "sft GGUF Q4_K_M",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct (SFT merged, GGUF Q4_K_M)",
+      "n": 1034,
+      "n_threads": 8,
+      "no_sql_rate": 0.0,
+      "prompt_version": "p-0shot-fe5478df10",
+      "quant": "q4_k_m",
+      "run": "sft_q4_k_m-7d4eb8a222",
+      "source": "sft",
+      "timeout_rate": 0.0,
+      "timing": {
+        "ac_power_all": true,
+        "generation_hours": 1.749,
+        "gguf_tokenizer_match": 1034,
+        "mean_gen_tokens": 33.9,
+        "mean_prompt_tokens": 288.6,
+        "mean_total_ms": 6090.194,
+        "median_decode_tok_s": 17.883,
+        "median_prompt_tok_s": 69.544,
+        "median_total_ms": 5298.316,
+        "median_ttft_ms": 3537.595,
+        "n_timed": 1034,
+        "other_special_tokens": 0,
+        "p90_total_ms": 10330.121,
+        "p90_ttft_ms": 7355.521,
+        "peak_rss_mib": 2189.0,
+        "sessions": 2,
+        "stop": {
+          "eos": 1034
+        }
+      },
+      "valid_sql_rate": 1.0
+    }
+  ],
+  "hardware": {
+    "ac_power": true,
+    "cores_logical": 18,
+    "cores_physical": 14,
+    "cpu": "Intel(R) Core(TM) Ultra 5 125H",
+    "gpu_used": false,
+    "llama_system_info": "CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | ",
+    "os": "Windows-11-10.0.26200-SP0",
+    "ram_free_gib_at_start": 6.81,
+    "ram_total_gib": 15.43,
+    "versions": {
+      "llama-cpp-python": "0.3.36",
+      "numpy": "2.5.4",
+      "peft": "0.21.2",
+      "psutil": "7.1.3",
+      "python": "3.12.16",
+      "text2sql": "0.4.0",
+      "torch": "2.11.0+cpu",
+      "transformers": "5.22.1"
+    }
+  },
+  "metric_note": "EX = official single-database execution match; rates over all questions; latency = wall time per question on the laptop CPU, one prompt at a time.",
+  "n_questions": 1034,
+  "paired": [
+    {
+      "a": "base HF fp16 (Colab T4)",
+      "a_only": 0.0,
+      "b": "base GGUF F16",
+      "b_only": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "ex_diff_b_minus_a": 0.0,
+      "holm_significant": false,
+      "identical_pred_sql": 1020,
+      "identical_raw_output": 1022,
+      "kind": "engine",
+      "mcnemar_p": 1.0,
+      "n": 1034
+    },
+    {
+      "a": "base GGUF F16",
+      "a_only": 13.0,
+      "b": "base GGUF Q8_0",
+      "b_only": 8.0,
+      "ci95": [
+        -0.015342960288808664,
+        0.00891089108910891
+      ],
+      "ex_diff_b_minus_a": -0.004835589941972921,
+      "holm_significant": false,
+      "identical_pred_sql": 958,
+      "identical_raw_output": 951,
+      "kind": "quantization",
+      "mcnemar_p": 0.38331031799316406,
+      "n": 1034
+    },
+    {
+      "a": "base GGUF F16",
+      "a_only": 51.0,
+      "b": "base GGUF Q4_K_M",
+      "b_only": 35.0,
+      "ci95": [
+        -0.03307888040712468,
+        0.005973715651135006
+      ],
+      "ex_diff_b_minus_a": -0.015473887814313346,
+      "holm_significant": false,
+      "identical_pred_sql": 650,
+      "identical_raw_output": 604,
+      "kind": "quantization",
+      "mcnemar_p": 0.10522535125694397,
+      "n": 1034
+    },
+    {
+      "a": "sft HF fp16 (Colab T4)",
+      "a_only": 1.0,
+      "b": "sft GGUF F16",
+      "b_only": 0.0,
+      "ci95": [
+        -0.0027675276752767526,
+        0.0
+      ],
+      "ex_diff_b_minus_a": -0.0009671179883945841,
+      "holm_significant": false,
+      "identical_pred_sql": 1028,
+      "identical_raw_output": 1028,
+      "kind": "engine",
+      "mcnemar_p": 1.0,
+      "n": 1034
+    },
+    {
+      "a": "sft GGUF F16",
+      "a_only": 3.0,
+      "b": "sft GGUF Q8_0",
+      "b_only": 2.0,
+      "ci95": [
+        -0.003864734299516908,
+        0.002347417840375587
+      ],
+      "ex_diff_b_minus_a": -0.0009671179883945841,
+      "holm_significant": false,
+      "identical_pred_sql": 976,
+      "identical_raw_output": 976,
+      "kind": "quantization",
+      "mcnemar_p": 1.0,
+      "n": 1034
+    },
+    {
+      "a": "sft GGUF F16",
+      "a_only": 42.0,
+      "b": "sft GGUF Q4_K_M",
+      "b_only": 22.0,
+      "ci95": [
+        -0.0379746835443038,
+        0.0
+      ],
+      "ex_diff_b_minus_a": -0.019342359767891684,
+      "holm_significant": false,
+      "identical_pred_sql": 705,
+      "identical_raw_output": 705,
+      "kind": "quantization",
+      "mcnemar_p": 0.01685819004428113,
+      "n": 1034
+    }
+  ],
+  "references": [
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.7782,
+          "ex": 0.8347,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.1084,
+          "ex": 0.4337,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.2414,
+          "ex": 0.5,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.2713,
+          "ex": 0.6525,
+          "n": 446
+        }
+      },
+      "em": 0.3617,
+      "em_ci95": [
+        0.2995983935742972,
+        0.4282765737874097
+      ],
+      "empty_result_rate": 0.087,
+      "engine": "transformers",
+      "ex_ci95": [
+        0.5489021956087824,
+        0.7257751937984496
+      ],
+      "ex_single_db": 0.6354,
+      "exec_latency_ms": {
+        "max": 1783.108,
+        "mean": 10.646,
+        "p50": 0.761,
+        "p95": 1.848
+      },
+      "execution_error_rate": 0.1731,
+      "execution_success_rate": 0.8221,
+      "gen_latency_ms": {
+        "max": 1264.106,
+        "mean": 362.964,
+        "p50": 318.386,
+        "p95": 722.252
+      },
+      "generation_error_rate": 0.0,
+      "invalid_sql_rate": 0.0,
+      "label": "base HF fp16 (Colab T4)",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "n": 1034,
+      "no_sql_rate": 0.0048,
+      "prompt_version": "p-0shot-fe5478df10",
+      "run": "base_zero_shot-0743a346eb",
+      "timeout_rate": 0.0,
+      "valid_sql_rate": 0.9952
+    },
+    {
+      "answered_by": null,
+      "by_difficulty": {
+        "easy": {
+          "em": 0.9032,
+          "ex": 0.9113,
+          "n": 248
+        },
+        "extra": {
+          "em": 0.3976,
+          "ex": 0.4578,
+          "n": 166
+        },
+        "hard": {
+          "em": 0.5517,
+          "ex": 0.6609,
+          "n": 174
+        },
+        "medium": {
+          "em": 0.7287,
+          "ex": 0.7825,
+          "n": 446
+        }
+      },
+      "em": 0.6876,
+      "em_ci95": [
+        0.6132879045996593,
+        0.7743142144638404
+      ],
+      "empty_result_rate": 0.0764,
+      "engine": "transformers",
+      "ex_ci95": [
+        0.6588628762541806,
+        0.8322496749024707
+      ],
+      "ex_single_db": 0.7408,
+      "exec_latency_ms": {
+        "max": 599.954,
+        "mean": 5.543,
+        "p50": 0.907,
+        "p95": 2.121
+      },
+      "execution_error_rate": 0.0812,
+      "execution_success_rate": 0.9188,
+      "gen_latency_ms": {
+        "max": 957.731,
+        "mean": 318.157,
+        "p50": 290.552,
+        "p95": 604.506
+      },
+      "generation_error_rate": 0.0,
+      "invalid_sql_rate": 0.0,
+      "label": "sft HF fp16 (Colab T4)",
+      "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct + LoRA checkpoint-816",
+      "n": 1034,
+      "no_sql_rate": 0.0,
+      "prompt_version": "p-0shot-fe5478df10",
+      "run": "sft_zero_shot-9b5596c524",
+      "timeout_rate": 0.0,
+      "valid_sql_rate": 1.0
+    }
+  ],
+  "split": "test",
+  "subset": false
+}

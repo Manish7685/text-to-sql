@@ -55,6 +55,12 @@ results/sql4/*
 !results/sql4/*.json
 !results/sql4/*.md
 !results/sql4/*.png
+# SQL-5: the same rule (GGUF files and per-question predictions stay outside the repo)
+!results/sql5/
+results/sql5/*
+!results/sql5/*.json
+!results/sql5/*.md
+!results/sql5/*.png
 
 # Editors / OS
 .vscode/
