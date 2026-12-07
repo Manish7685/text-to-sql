@@ -1,0 +1,56 @@
+# Build context for docker/api.Dockerfile and docker/web.Dockerfile (both use the repo root).
+# Keep it small and never send secrets, datasets, model files or local environments.
+
+# VCS and editors
+.git/
+.github/
+.vscode/
+.idea/
+.claude/
+
+# Secrets (no .env file may enter an image)
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python environments, caches and build output
+.venv/
+**/__pycache__/
+**/*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Datasets, model weights and checkpoints (mounted at run time, never baked in)
+data/raw/
+data/cache/
+checkpoints/
+models/
+mlruns/
+**/*.gguf
+**/*.safetensors
+
+# Run outputs: only the SQL-3 and SQL-4 results are needed (the UI imports their comparison.json)
+results/*
+!results/sql3/
+!results/sql4/
+
+# Not used by either image
+notebooks/
+tests/
+tools/
+
+# Frontend: dependencies, build output and test artefacts
+web/node_modules/
+web/dist/
+web/coverage/
+web/test-results/
+web/playwright-report/
+web/e2e-evidence/
+**/*.tsbuildinfo

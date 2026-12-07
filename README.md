@@ -131,4 +131,51 @@ the API and the Hugging Face reference results from `results/sql3` and `results/
 build time). Tests: `npm test`, `npm run coverage`, `npm run lint`, `npm run typecheck`; the live
 end-to-end test against the real API and model is opt-in (`T2S_E2E_LIVE=1 npm run e2e:live`).
 
+## Run with Docker (SQL-5, local demo)
+
+[`compose.yaml`](compose.yaml) runs the same demo in two containers: the API (FastAPI + llama.cpp,
+CPU only) and the UI (static files served by nginx). Both ports bind to `127.0.0.1` only.
+
+**Prerequisites**
+- Docker Desktop (WSL 2) on an x86-64 CPU with AVX2; about 5 GiB of free RAM before Docker starts
+  (the WSL VM is capped at 4 GB here, and a model needs 2.5 GiB of it).
+- The Spider data in `data/raw/spider_data` (`tables.json` is required at startup):
+  1. Download the official Spider 1.0 zip from the Google Drive link on
+     <https://yale-lily.github.io/spider> and save it as `data/raw/spider_data.zip` (206 MB; its
+     SHA-256 is pinned as `zip_sha256` in `configs/data.yaml`). The `text2sql.data download` command
+     does this step automatically but needs `gdown`, which only the Colab install has.
+  2. `python -m uv run python -m text2sql.data extract --config configs/data.yaml --raw data/raw --work data/raw`
+     checks the zip's hash and extracts it to `data/raw/spider_data`.
+- The SQL-5 artifact root (GGUF files + `manifest.json`, the tokenizer, the benchmark runs), built
+  with `python -m text2sql.bench build` (see [`CLAUDE.md`](CLAUDE.md)). The models are not
+  published yet (SQL-6).
+
+**Start, check, stop**
+```bash
+T2S_HOST_ARTIFACT_DIR=/path/to/text2sql-artifacts docker compose up -d --build
+docker compose ps                              # both services "healthy"
+curl http://127.0.0.1:8000/v1/ready            # 200 when the sft_q4_k_m GGUF is available
+# UI: http://localhost:5173    API docs: http://localhost:8000/docs
+docker compose down                            # removes the containers and network only
+```
+`T2S_HOST_SPIDER_DIR` and `T2S_COMPOSE_MODEL` (default `sft_q4_k_m`) are optional; see
+[`.env.example`](.env.example). The images contain the application code, configuration, and required
+runtime dependencies. Model files (GGUF, tokenizer, benchmark runs) and Spider data are mounted
+read-only from the host at startup, never copied into an image. No `.env` value is passed to a
+container.
+
+**Endpoints:** `/v1/health` (liveness), `/v1/ready` (503 with reasons if the model file or databases
+are missing), `/v1/databases`, `/v1/models` (benchmark results for the mounted runs), `/v1/generate`,
+`/v1/execute`.
+
+**Limitations**
+- Local only: there is no public deployment (R56 fallback). It runs on the CPU with GGUF, with no
+  GPU and no cloud cost (R57); one model is held in memory at a time.
+- The first build compiles llama.cpp: 10+ minutes for the API image (measured here: 10.4 min, of
+  which 4.7 min was the compile), plus about 3.5 min for the UI image. Later builds use the cache.
+- F16 models cannot load under the 4 GB WSL cap (the API returns a clear error). Only the
+  `sft_q4_k_m` benchmark runs are mounted, so the other models show no benchmark data.
+- The first question loads the model through Windows file sharing (hash check + load), so it is
+  slower than later ones. Model inference inside Docker has not been timed yet.
+
 The full README (19-point template), results and model card come at SQL-6.

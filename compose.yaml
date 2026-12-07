@@ -1,0 +1,95 @@
+# SQL-5 step 4: local demo of the API (FastAPI + llama.cpp on the CPU) and the React UI.
+#
+#   T2S_HOST_ARTIFACT_DIR=C:/path/to/text2sql-artifacts docker compose up -d --build
+#   UI: http://localhost:5173    API: http://localhost:8000 (OpenAPI at /docs)
+#   docker compose down          # removes the two containers and their network only
+#
+# Both ports bind to 127.0.0.1 only. Model files and the Spider databases are never copied into an
+# image: they are bind-mounted read-only from the host. No env_file is used, so the repository .env
+# (which may hold the Gemini key) never reaches a container; Compose only reads it to fill in the
+# ${...} values below. See .env.example for the three variables.
+#
+# The Docker VM needs room for one model: the API's free-RAM gate (configs/sql5_gguf.yaml) refuses
+# to load a GGUF when too little memory is free. sft_q4_k_m needs 2.5 GiB; F16 (4.5 GiB) cannot load
+# under the default 4 GB WSL limit and the API returns a clear error instead.
+
+name: text2sql
+
+services:
+  api:
+    image: text2sql-api:sql5
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      args:
+        BUILD_JOBS: "2"
+    environment:
+      T2S_ARTIFACT_ROOT: /artifacts
+      # Served model (must be one of `models` in configs/sql5_api.yaml). The Compose-only variable
+      # name keeps a T2S_DEFAULT_MODEL in the host .env from changing the demo's model.
+      T2S_DEFAULT_MODEL: ${T2S_COMPOSE_MODEL:-sft_q4_k_m}
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      # Only what the API reads, at the paths configs/sql5_gguf.yaml expects under the artifact root:
+      # the GGUF files + manifest.json (hash check), the tokenizer, and the sft_q4_k_m benchmark runs
+      # shown by /v1/models (full 1,034-question run and 50-question pilot).
+      - type: bind
+        source: ${T2S_HOST_ARTIFACT_DIR:?Set T2S_HOST_ARTIFACT_DIR to the SQL-5 artifact root (see .env.example)}/sql5/gguf
+        target: /artifacts/sql5/gguf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${T2S_HOST_ARTIFACT_DIR}/sql5/hf
+        target: /artifacts/sql5/hf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${T2S_HOST_ARTIFACT_DIR}/sql5/sft_q4_k_m-7d4eb8a222
+        target: /artifacts/sql5/sft_q4_k_m-7d4eb8a222
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${T2S_HOST_ARTIFACT_DIR}/sql5/sft_q4_k_m-b42dc26c5a
+        target: /artifacts/sql5/sft_q4_k_m-b42dc26c5a
+        read_only: true
+        bind: {create_host_path: false}
+      # Spider data: tables.json is required at startup; databases are opened read-only by the API.
+      - type: bind
+        source: ${T2S_HOST_SPIDER_DIR:-./data/raw/spider_data}
+        target: /app/data/raw/spider_data
+        read_only: true
+        bind: {create_host_path: false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    cpus: ${T2S_API_CPUS:-8}  # must not exceed the host's CPUs (Docker refuses the limit)
+    restart: "no"
+    # Health check: the image's own (/v1/health, liveness; works before any model is loaded).
+
+  web:
+    image: text2sql-web:sql5
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      # The bundle calls the API at http://localhost:8000 (the Dockerfile's default build argument).
+    environment:
+      # nginx sets worker_processes from the container's CPU limit (cpus: 1 below). It edits
+      # /etc/nginx/nginx.conf at startup, so this container keeps a writable root filesystem.
+      NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE: "1"
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    cpus: 1
+    restart: "no"

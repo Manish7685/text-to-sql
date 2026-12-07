@@ -102,3 +102,77 @@ jobs:
           tar -xzf "$f" gitleaks
       - name: Scan all commits
         run: ./gitleaks git --redact --verbose --exit-code 1 .
+
+  docker:
+    # SQL-5 step 4: validates compose.yaml and builds both images from a clean clone, then starts the
+    # stack against empty fixtures. No model files, no Spider data, no inference: the API must start,
+    # report itself live, and report "not ready" with the expected reasons.
+    name: docker (compose config, image builds, stack smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tool versions
+        run: docker version --format 'engine {{.Server.Version}}' && docker compose version
+      - name: Fixtures (empty artifact folders, Spider tables.json with no databases)
+        run: |
+          art="$RUNNER_TEMP/art"; spider="$RUNNER_TEMP/spider"
+          mkdir -p "$art"/sql5/{gguf,hf,sft_q4_k_m-7d4eb8a222,sft_q4_k_m-b42dc26c5a} "$spider"
+          echo '[]' > "$spider/tables.json"
+          echo "T2S_HOST_ARTIFACT_DIR=$art" >> "$GITHUB_ENV"
+          echo "T2S_HOST_SPIDER_DIR=$spider" >> "$GITHUB_ENV"
+          echo "T2S_API_CPUS=2" >> "$GITHUB_ENV"  # standard private-repo runner: 2 CPUs
+      - name: Compose config is valid, and refuses to run without the artifact folder
+        run: |
+          docker compose config -q
+          if env -u T2S_HOST_ARTIFACT_DIR docker compose config -q 2>/dev/null; then
+            echo "::error::compose config accepted a missing T2S_HOST_ARTIFACT_DIR"; exit 1
+          fi
+      - name: Build both images (no cache; compiles llama.cpp)
+        run: docker compose --progress plain build
+      - name: Image checks (llama.cpp loads, users, no model files or .env)
+        run: |
+          docker run --rm --network none text2sql-api:sql5 python -c "
+          import llama_cpp
+          info = llama_cpp.llama_print_system_info().decode()
+          print(info)
+          assert 'AVX2 = 1' in info, 'AVX2 missing'
+          assert 'AVX512 = 1' not in info, 'AVX-512 must be off (fixed x86-64-v3 build)'
+          "
+          test "$(docker run --rm --network none text2sql-api:sql5 id -u)" = 10001
+          test "$(docker run --rm --network none text2sql-web:sql5 id -u)" = 101
+          for img in text2sql-api:sql5 text2sql-web:sql5; do
+            found=$(docker run --rm --network none --user 0 --entrypoint sh "$img" -c \
+              'find / -xdev \( -name "*.gguf" -o -name "*.safetensors" -o -name ".env" \) -print 2>/dev/null')
+            if [ -n "$found" ]; then echo "::error::$img contains: $found"; exit 1; fi
+          done
+      - name: Stack smoke test (health 200, ready 503 with reasons, UI 200)
+        run: |
+          docker compose up -d --wait --wait-timeout 120
+          docker compose ps
+          test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' text2sql-api-1)" = true
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/v1/health)" = 200
+          code=$(curl -s -o ready.json -w '%{http_code}' http://127.0.0.1:8000/v1/ready)
+          cat ready.json; echo
+          test "$code" = 503
+          python3 -c "
+          import json
+          r = json.load(open('ready.json'))
+          assert r['default_model'] == 'sft_q4_k_m' and r['loaded_model'] is None, r
+          assert r['reasons'] == ['default model sft_q4_k_m GGUF not available', 'no databases found'], r
+          "
+          curl -sf -o index.html http://127.0.0.1:5173/
+          js=$(grep -o 'assets/index-[^"]*\.js' index.html | head -1)
+          test -n "$js"
+          curl -sf -o /dev/null "http://127.0.0.1:5173/$js"
+      - name: Container logs
+        if: ${{ failure() || cancelled() }}
+        run: docker compose logs --no-color
+      - name: Stop the stack
+        if: ${{ always() }}
+        run: docker compose down
