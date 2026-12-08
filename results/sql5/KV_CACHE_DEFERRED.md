@@ -1,5 +1,8 @@
 # KV Cache — Measurement Deferred
 
+> **Superseded (2026-12-08):** the measurement has since been run on a Colab CPU runtime; see
+> [`KV_CACHE.md`](KV_CACHE.md). This file is kept unchanged below as the record of the deferral.
+
 **Status: Explained, not measured.**
 
 ## Planned experiment

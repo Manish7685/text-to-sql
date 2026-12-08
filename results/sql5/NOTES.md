@@ -40,6 +40,6 @@ SFT F16 vs SFT Q4_K_M: EX difference −1.9 points, raw McNemar p = 0.0169, **no
 ## 5. Scope and limitations
 
 - These notes interpret the completed SQL-5 GGUF benchmark only.
-- The KV-cache experiment was not run; see `KV_CACHE_DEFERRED.md`. KV-cache measurement (P1-R21) remains outstanding.
-- The configuration-based KV-cache size estimates in `KV_CACHE_DEFERRED.md` (Hugging Face FP32) must not be mixed with the GGUF llama.cpp measurements here.
+- The KV-cache experiment (P1-R21) was measured separately on a Colab CPU runtime; see `KV_CACHE.md` (`KV_CACHE_DEFERRED.md` is the superseded record of the earlier deferral).
+- The KV-cache results and size estimates (Hugging Face FP32, Colab CPU) must not be mixed with the GGUF llama.cpp measurements here.
 - Hugging Face reference rows ran on a Colab T4 in batches; their speed is not comparable and they are not GGUF results.

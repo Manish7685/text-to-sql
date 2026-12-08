@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r10 (2026-12-07):** §14 added: SQL-5 results (GGUF benchmark, API, UI, Docker); §14.2 (KV cache, P1-R21) completed 2026-12-08 from the 40-question Colab measurement. No earlier section changed.
+
 **Revision r9 (2026-12-03):** §13.6 wording corrected after the SQL-4 review (prompt-selection counts, no-SQL steps, flight_2 explanation). No measurement or result changed.
 
 **Revision r8 (2026-12-03):** §13.6 added: SQL-4 results (GRPO ran; no significant change vs SFT), hacking audit, ablation.
@@ -827,6 +829,104 @@ removes claims.
 steps, the update is small (KL < 0.084), so this tests *this* budget, not GRPO in general. EX is
 `ex_single_db`, not Test Suite Accuracy, and the flight_2 cases show it can accept wrong SQL. The
 ablation's oracle prompts read the gold SQL. The step-244 glitch is unexplained.
+
+## 14. SQL-5: quantized serving, API, UI and Docker (results, 2026-12-07)
+
+Numbers come from `results/sql5/` (`benchmark.md`, `benchmark.json`, `NOTES.md`, `KV_CACHE.md`) and the commits
+named below. This section reports what was built and measured; it adds no new measurement.
+
+### 14.1 GGUF benchmark (P1-R11, R12, R19, R20, R28)
+
+Base and SFT (checkpoint 816, merged on the laptop CPU in FP16, merge manifest pinned to the base
+revision and adapter hash) were converted to GGUF F16 with the pinned llama.cpp and quantized to Q8_0
+and Q4_K_M: six files, hashes in the GGUF manifest. Each ran the full 1,034-question test split with
+the SQL-2 harness, the SQL-3 zero-shot prompt and greedy decoding, through llama-cpp-python 0.3.36 on
+the laptop CPU (Core Ultra 5 125H, 15.4 GiB, no GPU), one prompt at a time. Every run: tokenizer
+parity with the HF prompt IDs 1,034/1,034, all on mains power, 0 generation errors, 0 timeouts.
+
+| Model | Format | EX (95% CI) | EM | Median latency | Peak RSS |
+|---|---|---|---|---|---|
+| base | F16 / Q8_0 / Q4_K_M | 63.5 (54.9–72.6) / 63.1 / 62.0 | 36.1 / 36.9 / 33.8 | 12.10 / 9.82 / 5.79 s | 3.50 / 2.18 / 2.15 GiB |
+| SFT | F16 / Q8_0 / Q4_K_M | 74.0 (65.6–83.2) / 73.9 / 72.0 | 68.7 / 68.7 / 66.6 | 9.96 / 8.84 / 5.30 s | 3.49 / 2.18 / 2.14 GiB |
+
+**Findings.** (1) The engine change is faithful: GGUF F16 vs the HF fp16 reference is 0.0 (base) and
+−0.1 (SFT) EX. (2) No quantization step is significant after Holm across the six paired tests; SFT
+Q4_K_M is −1.9 EX (raw p 0.0169, n.s. after Holm), so it is reported as a possible small loss, not a
+measured one. (3) Q4_K_M roughly halves latency against F16; Q8_0 keeps F16 accuracy at 0.62× its
+peak RAM. (4) Peak RSS is not proportional to file size (Q8_0 ≈ Q4_K_M), and F16 decodes at 7.8–8.7
+tok/s against 14.8–17.9 quantized; neither cause was investigated, and neither is claimed explained.
+Base-vs-SFT significance stays the SQL-3 result (+10.5 EX, §12.6), not re-tested here.
+
+### 14.2 KV cache (P1-R21)
+
+**Measured** (`results/sql5/KV_CACHE.md`). 40 difficulty-stratified test questions, SFT model in HF
+Transformers, FP32, CPU, greedy, cache on vs off in alternating order, identical-output check
+(`configs/sql5_bench.yaml` `kv`; `python -m text2sql.bench kv` unchanged). It needs ≥ 9 GiB free RAM,
+which the laptop could not provide (FP32 lower bound 6.6 GiB, so a 5 GB cap is infeasible), so with the
+owner's approval it ran on a Colab free CPU runtime (1 physical core / 2 threads, 12.7 GiB) in 3
+sessions resumed in one run folder (`e339f65e1736`). Result: without the cache, total time per
+question is a median **13.0×** longer (6.5×–31.5×; 458.6 s vs 35.1 s median), decoding drops from
+1.573 to 0.067 tok/s, time to first token is essentially unchanged (14.3 s vs 14.1 s), and greedy outputs are
+**identical in 40 of 40** questions. Configuration-based FP32 cache size: 57,344 bytes/token, 16.2 MiB
+at the median 297-token sequence (arithmetic, not measured); process peak RSS 8,656 MiB. Disclosed
+deviations: `threads: 8` kept on 2 threads (absolute times are oversubscribed; the on/off ratio is the
+result); the model was re-merged on Colab and differs from the laptop merge in 49 of 338 tensors (the
+15 named in the comparison are all LoRA target layers; rounding-level, most likely from different
+hardware, cause not verified; owner accepted), and every session used that merge (`model.safetensors` `c40899d6…`); the 2-question
+pilot's 4 generations are part of the 80. Not comparable with the GGUF table (different engine,
+precision and machine). `results/sql5/KV_CACHE_DEFERRED.md` is kept as the superseded deferral record.
+
+### 14.3 Serving API (P1-R50, R51, R52)
+
+`python -m text2sql.api` (FastAPI, `src/text2sql/api/`, `configs/sql5_api.yaml`) serves the
+benchmarked GGUFs with the benchmark's own prompt template, decoding and seed. Endpoints:
+`/v1/health` (liveness), `/v1/ready` (default model loadable, databases found; 503 with reasons
+otherwise), `/v1/models` (each variant labelled full/partial/pilot/no benchmark, with GGUF hash and
+size, no local paths), `/v1/databases`, `/v1/databases/{db_id}/schema`, `/v1/generate`, `/v1/execute`.
+One lock covers load, unload, switch and generation (busy → 503); inference runs off the event loop;
+one model in memory at a time behind the same free-RAM gate as the benchmark. SQL runs only through
+the SQL-2 read-only executor (5 s timeout, 1,000-row cap); hostile and multi-statement SQL is rejected.
+Default model `base_q8_0` (owner, 2026-12-06, when it was the best complete benchmark), overridable by
+`T2S_DEFAULT_MODEL`; Docker serves `sft_q4_k_m`.
+
+### 14.4 React UI (P1-R29, R41–R49, R53)
+
+`web/` (React + TypeScript + Vite + Tailwind): question input, database and schema picker, SQL shown
+read-only and executed unchanged, result table, model selection and comparison (GRPO shown as a
+disabled option: trained, not served), latency display, a metrics panel from `/v1/models` plus the
+committed SQL-3/SQL-4 results with full/partial/pilot/HF labels, and a clear message for every API
+error. A live Playwright test against the real API, base Q8_0 GGUF and `concert_singer` (no mocks)
+passed: `SELECT count(*) FROM singer` returned 6, and a model-written `DELETE FROM singer` was rejected
+by the API with the count still 6.
+
+### 14.5 Docker and deployment (P1-R54–R57)
+
+`compose.yaml` runs the API image (multi-stage Python 3.12, llama-cpp-python built for x86-64-v3 from
+the checksum-verified PyPI sdist, 36 hash-pinned dependencies, no torch; 804 MB; UID 10001, read-only
+root, no capabilities) and the UI image (nginx, UID 101; 90.6 MB). Ports bind to 127.0.0.1; model files
+and Spider are mounted read-only and never copied into an image; no `env_file`, so the repository
+`.env` never reaches a container. CI builds both images from a clean clone and smoke-tests the stack
+against empty fixtures (health 200, ready 503 with the expected reasons, UI served); no inference runs
+in Docker CI. **Deployment:** owner decision (Step 4, Q5): R56 uses its documented fallback, local
+deployment only (README "Run with Docker"); nothing is deployed publicly and the model is not published
+(publishing is SQL-6). No cloud cost (R57). Inference latency inside Docker was not measured.
+
+### 14.6 Tests and reproducibility
+
+Python: 411 passed, 1 skipped (the opt-in real-GGUF API test, which passed when run with base Q8_0),
+96% coverage (api/app 96%, models 97%, schemas 99%); ruff, ruff format and mypy strict clean. Web: 101
+Vitest tests, coverage 97.1% statements / 90.57% branches / 99.28% functions / 98.95% lines (both
+suites re-run 2026-12-07); tsc strict, ESLint and the production build passed at the Step 3 commit. CI (6 jobs: gitleaks full history, pre-commit, lint/types/tests
+on Ubuntu 3.12/3.13 and Windows 3.12, docker) is green on `5ad863a`; the frontend's lint and tests are
+not in CI. Commits: `9455e69` (benchmark tooling + API), `8b89465` (UI), `547bae5` (report),
+`5ad863a` (Docker).
+
+### 14.7 Open points
+
+- P1-R21 measured (§14.2); SQL-5 Steps 1–4 and R21 are complete.
+- Served default: the API config still says `base_q8_0` and says to revisit once the SFT runs were
+  complete (they are); Docker already serves `sft_q4_k_m`. Owner decision pending; nothing changed.
+- Unexplained: F16 decode speed and peak RSS vs file size (§14.1).
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 
