@@ -872,8 +872,20 @@ at the median 297-token sequence (arithmetic, not measured); process peak RSS 8,
 deviations: `threads: 8` kept on 2 threads (absolute times are oversubscribed; the on/off ratio is the
 result); the model was re-merged on Colab and differs from the laptop merge in 49 of 338 tensors (the
 15 named in the comparison are all LoRA target layers; rounding-level, most likely from different
-hardware, cause not verified; owner accepted), and every session used that merge (`model.safetensors` `c40899d6…`); the 2-question
-pilot's 4 generations are part of the 80. Not comparable with the GGUF table (different engine,
+hardware, cause not verified; owner accepted). All 80 records are in the run folder tied to that
+merge's manifest (`model.safetensors` `c40899d6…`), and all three sessions are verified to have used
+it: session 2's step 7 verified the runtime's local copy, shown in a saved notebook revision preserved
+with its step 7–13 outputs under `text2sql-artifacts/sql5/kv_colab/session2/` (SHA-256 hashes
+verified). Session 2's run evidence stays incomplete: the revision shows only its first 15 of 34
+generations, its monitor and output log files are missing, and how it ended was not recorded. The full run was
+interrupted once, between sessions 2 and 3 (cause not recorded). The notebook is outside the repo and
+applied two Colab-only fixes, repo code unchanged: `virtualenv` (Colab's Python lacks `ensurepip`) and
+a `psutil` shim returning "no battery" where Colab lacks `/sys/class/power_supply`. Peak memory comes
+from two methods: the experiment's own process peak (`ru_maxrss`) of 8,656 MiB (about 8.45 GiB,
+session 1) versus the notebook monitor's 2-second process-tree sampling, 7.641 GiB (session 3);
+different methods, not contradictory readings, and the cache size above is arithmetic. An earlier
+pilot attempt found no merged model and wrote no records. The 2-question pilot's 4 generations are
+part of the 80. Not comparable with the GGUF table (different engine,
 precision and machine). `results/sql5/KV_CACHE_DEFERRED.md` is kept as the superseded deferral record.
 
 ### 14.3 Serving API (P1-R50, R51, R52)
