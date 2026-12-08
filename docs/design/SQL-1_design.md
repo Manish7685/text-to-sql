@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r12 (2026-12-08):** §15 updated to release plan revision 12.5: decisions D2 (artifacts) and D3 (licence) recorded; SQL-6 started; steps 2a and 2c done, 2b prepared. No section outside §15 changed.
+
 **Revision r11 (2026-12-08):** §15 added: the SQL-6 release plan, adopted from release plan revision 12.4 (owner decision D5); §15 is its authoritative home. This note also records that §14.2's KV-cache session disclosures were expanded in `f24eb06`. No earlier section changed.
 
 **Revision r10 (2026-12-07):** §14 added: SQL-5 results (GGUF benchmark, API, UI, Docker); §14.2 (KV cache, P1-R21) completed 2026-12-08 from the 40-question Colab measurement. No earlier section changed.
@@ -942,9 +944,9 @@ not in CI. Commits: `9455e69` (benchmark tooling + API), `8b89465` (UI), `547bae
   complete (they are); Docker already serves `sft_q4_k_m`. Owner decision pending; nothing changed.
 - Unexplained: F16 decode speed and peak RSS vs file size (§14.1).
 
-## 15. SQL-6: release plan (adopted 2026-12-08; not started)
+## 15. SQL-6: release plan (adopted 2026-12-08; in progress)
 
-This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.4**, adopted by the owner on 2026-12-08, with its full revision history in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
+This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.5**: revision 12.4 was adopted by the owner on 2026-12-08, and revision 12.5 records decisions D2 and D3 the same day. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
 
 **Note:** the notebook's step 7 check still accepts the laptop merge's hash, as it did before. The R21 validation below is what enforces the stricter rule: it accepts records only from the accepted Colab merge and its manifest. The notebook isn't changed by this plan.
 
@@ -1099,6 +1101,7 @@ The counts below are the corrected release audit **as it stood when the audit wa
 **Step 1: Release audit.** Done.
 
 **Step 2: Hugging Face model release.** Closes G11, G2 (R23, R24).
+- **Status (2026-12-08):** 2a done (checks recorded in `THIRD_PARTY_NOTICES.md`); 2b prepared for owner review (model card and upload folder outside the repository); 2c done (gitleaks 8.24.3, the CI-pinned version, over the upload folder: no leaks found); 2d not started.
 - **Decision gate:** D2; D3 (only after 2a); D9-HF.
 - **2a, mandatory licence verification before any upload (no licence is assumed valid, Apache-2.0 included):**
   - **Base model** Qwen/Qwen2.5-Coder-1.5B-Instruct: its model card and `LICENSE` at revision `2e1fd397…`, including any conditions for derivatives.
@@ -1187,7 +1190,7 @@ Every citation is checked against its source (title, authors, year, venue or arX
 - Hub files and hashes verified.
 - Python and web suites re-run; CI green on the release commit and the tag.
 - The gitleaks scans pass at 2c, 6 and 7.
-- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current: none of the 16 is closed.** G3 remains open until step 3 reports R21 with disclosures A–D (P1 is met). G1, G2 and G4–G16 close only in steps 2–8, none of which has started.
+- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current: none of the 16 is closed.** G3 remains open until step 3 reports R21 with disclosures A–D (P1 is met). G1, G2 and G4–G16 close only in steps 2–8, none of which is complete.
 
 ### 15.7 Acceptance criteria (milestone)
 - The roadmap §14 checklist is complete for P1.
@@ -1208,8 +1211,8 @@ Every citation is checked against its source (title, authors, year, venue or arX
 | # | Decision | Gate at | Notes |
 |---|---|---|---|
 | D1 | API default model: which variant `configs/sql5_api.yaml` serves when a request names none (currently `base_q8_0`; Docker serves `sft_q4_k_m`). It affects the API config and the defaults described in the README, `REPRODUCE.md` and screenshots, but no benchmark result, D2 or R21 | **Mandatory before 4a and 5** | **Pending.** An earlier selection of `sft_q4_k_m` was made during review on 2026-12-08. It is not treated as resolving D1 without the owner's explicit confirmation. |
-| D2 | Hugging Face artifacts (SFT adapter, merged FP16, GGUF Q8_0 and/or Q4_K_M, GRPO checkpoint-200 or not) | Step 2 | |
-| D3 | Licence for the published derivatives | Step 2, after 2a | Not assumed |
+| D2 | Hugging Face artifacts (SFT adapter, merged FP16, GGUF Q8_0 and/or Q4_K_M, GRPO checkpoint-200 or not) | Step 2 | **Decided (2026-12-08):** the SFT LoRA adapter and GGUF Q4_K_M only. Merged FP16, Q8_0 and GRPO checkpoint-200 are not published; GRPO is reported as "ran, not significant". |
+| D3 | Licence for the published derivatives | Step 2, after 2a | **Decided (2026-12-08): CC BY-SA 4.0** for the published derivatives. The base model stays Apache-2.0: its licence and "Copyright 2024 Alibaba Cloud" notice ship unchanged with the derivatives. Spider is credited. |
 | D4 | Report format and location | Step 3 | |
 | D5 | Where this plan lives | Before step 2 | **Decided (2026-12-08): this section (§15).** |
 | D6 | Screenshots, including tablet and phone widths | Step 4d | |
@@ -1239,13 +1242,15 @@ Public deployment (R56 local-only fallback, Q5); the synthetic demo database (Q2
 - Design doc revision note r10 described only the completion of §14.2 and did not mention the disclosure additions committed in `f24eb06`. Revision note r11, added with this section, records them. No gate depended on it.
 
 ### 15.13 Status
-SQL-6 implementation has **not started**, and there is no approval to implement it. Starting step 2 needs the owner's separate authorization. The items, each separate:
+SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is in progress: 2a done, 2b prepared for owner review, 2c done (no leaks found), 2d not started. The items, each separate:
 1. **P1, R21 evidence: met** against criteria 1–7 (revision 12.4). Former criterion 8 was removed by owner decision. Session 2's 34 records stay in the results, and its missing logs stay disclosed.
 2. **P2, disclosures (pre-implementation stage met; report stage outstanding):** A–D were added to and verified in `KV_CACHE.md` and design §14.2, committed in `f24eb06` and pushed (CI run `48074572709`, all 6 jobs passed). This authorizes no further push or publication. The report's disclosures follow in step 3, as part of its acceptance.
 3. **P3:** met (`3f3d8a3`; CI run `48029063415`, all 6 jobs).
 4. **P4, reviews: met** on the owner's statement (2026-12-08) that both are done and accepted. Tracker not updated.
 5. **D5: decided** (2026-12-08): this section (§15).
 6. **D1 (pending):** the API default model, currently `base_q8_0`; Docker separately serves `sft_q4_k_m`. Required before steps 4a and 5 only. The earlier `sft_q4_k_m` selection awaits the owner's explicit confirmation.
+7. **D2: decided** (2026-12-08): SFT LoRA adapter and GGUF Q4_K_M only; GRPO not published.
+8. **D3: decided** (2026-12-08): CC BY-SA 4.0 for the published derivatives; the base model's Apache-2.0 licence and notice are kept.
 
 **Assumptions:** Hugging Face namespace `Manish1806`; local-only deployment stays; no paid services. No licence is assumed valid until 2a verifies it.
 
@@ -1260,6 +1265,7 @@ SQL-6 implementation has **not started**, and there is no approval to implement 
 - **Revision 12.2** split P2's two stages explicitly and listed the 10 preserved log filenames by run.
 - **Revision 12.3** rewords P2's prerequisite so §14.2 must be completed and verified before implementation, without requiring the step 3 report. Everything else is unchanged.
 - **Revision 12.4** removes former criterion 8 (evidence preservation outside Colab) from the active R21 completion criteria, by **owner decision** on 2026-12-08. The evidence inventory and every disclosure are kept as a record. P1 is reassessed against criteria 1–7. It also records two earlier owner decisions: P4 met and D5 decided.
+- **Revision 12.5** (made in §15) records owner decisions D2 and D3 and the start of SQL-6 step 2.
 
 **Adoption into §15 (2026-12-08):** the text of revision 12.4 was moved here with editorial changes only, and no change to any criterion, status, decision, gate or dependency: section labels renumbered 15.1–15.14; second-person wording changed to "the owner"; P2 and Status item 2 updated to record that `f24eb06` was pushed (CI run `48074572709` passed); D5 and the intro point to this section; the design-doc revision-note issue (former K) marked resolved by revision note r11; the draft-only intro line removed; D1's note dates the earlier `sft_q4_k_m` selection (2026-12-08) instead of saying "this session"; and the removed criterion 8 text is embedded below, so this section does not depend on any draft outside the repository.
 
@@ -1351,6 +1357,14 @@ The change logs below are carried over word for word from the drafts. Their "Sec
 | 4 | Dependent wording updated: outstanding P1 actions, G3, section E, Status header. | A; 0; E; Status |
 | 5 | **Owner decisions recorded (2026-12-08):** P4 met on your statement that both reviews are done and accepted (tracker not updated); D5 decided: design doc §15 (not yet written). | A, P4 row; H, D5; Status items 4–5 |
 | 6 | **Unchanged:** all 80 records; the session table; disclosures A–D (including session 2's missing logs); criteria 1–7; P2, P3; D1 (pending), all other decisions; steps 1–8; gates; dependencies; approval and publication rules. | All other sections |
+
+**Revision 12.4 → 12.5** (made in §15, 2026-12-08)
+| # | Change | Section |
+|---|---|---|
+| 1 | **Owner decision D2:** the SFT LoRA adapter and GGUF Q4_K_M only; merged FP16, Q8_0 and GRPO checkpoint-200 not published; GRPO reported as "ran, not significant". | §15.9 (D2); §15.13 item 7 |
+| 2 | **Owner decision D3:** CC BY-SA 4.0 for the published derivatives. The base model keeps Apache-2.0, with its licence and notice shipped unchanged; Spider credited. | §15.9 (D3); §15.13 item 8 |
+| 3 | SQL-6 started with the owner's authorization. Step 2 status added: 2a done (`THIRD_PARTY_NOTICES.md`), 2b prepared for review, 2c done (gitleaks: no leaks found), 2d not started. Title, intro, §15.6 ("none of which is complete") and the Status header updated to match. | §15 title and intro; §15.3 step 2; §15.6; §15.13 |
+| 4 | **Unchanged:** all criteria, P1–P4, D1 (pending), D4–D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 
