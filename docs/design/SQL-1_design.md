@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r13 (2026-12-09):** §15 updated to release plan revision 12.6: SQL-6 step 2 (Hugging Face model release) complete. No section outside §15 changed.
+
 **Revision r12 (2026-12-08):** §15 updated to release plan revision 12.5: decisions D2 (artifacts) and D3 (licence) recorded; SQL-6 started; steps 2a and 2c done, 2b prepared. No section outside §15 changed.
 
 **Revision r11 (2026-12-08):** §15 added: the SQL-6 release plan, adopted from release plan revision 12.4 (owner decision D5); §15 is its authoritative home. This note also records that §14.2's KV-cache session disclosures were expanded in `f24eb06`. No earlier section changed.
@@ -946,7 +948,7 @@ not in CI. Commits: `9455e69` (benchmark tooling + API), `8b89465` (UI), `547bae
 
 ## 15. SQL-6: release plan (adopted 2026-12-08; in progress)
 
-This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.5**: revision 12.4 was adopted by the owner on 2026-12-08, and revision 12.5 records decisions D2 and D3 the same day. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
+This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.6**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, and revision 12.6 records the completion of step 2 on 2026-12-09. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
 
 **Note:** the notebook's step 7 check still accepts the laptop merge's hash, as it did before. The R21 validation below is what enforces the stricter rule: it accepts records only from the accepted Colab merge and its manifest. The notebook isn't changed by this plan.
 
@@ -1101,7 +1103,7 @@ The counts below are the corrected release audit **as it stood when the audit wa
 **Step 1: Release audit.** Done.
 
 **Step 2: Hugging Face model release.** Closes G11, G2 (R23, R24).
-- **Status (2026-12-08):** 2a done (checks recorded in `THIRD_PARTY_NOTICES.md`); 2b prepared for owner review (model card and upload folder outside the repository); 2c done (gitleaks 8.24.3, the CI-pinned version, over the upload folder: no leaks found); 2d not started.
+- **Status (2026-12-09): complete.** 2a done (checks recorded in `THIRD_PARTY_NOTICES.md`); 2b done (model card and upload folder accepted by the owner); 2c done (gitleaks 8.24.3, the CI-pinned version, over the upload folder: no leaks found; checksums verified); 2d done: private repo `Manish1806/spider-text-to-sql` (https://huggingface.co/Manish1806/spider-text-to-sql), upload commit `158d78f9403536da9bf2bb75d79768881c9568c4`, all seven approved files present on the Hub and matching the local SHA-256 manifest. Acceptance check (Hub model card rendering) passed (owner, 2026-12-09).
 - **Decision gate:** D2; D3 (only after 2a); D9-HF.
 - **2a, mandatory licence verification before any upload (no licence is assumed valid, Apache-2.0 included):**
   - **Base model** Qwen/Qwen2.5-Coder-1.5B-Instruct: its model card and `LICENSE` at revision `2e1fd397…`, including any conditions for derivatives.
@@ -1190,7 +1192,7 @@ Every citation is checked against its source (title, authors, year, venue or arX
 - Hub files and hashes verified.
 - Python and web suites re-run; CI green on the release commit and the tag.
 - The gitleaks scans pass at 2c, 6 and 7.
-- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current: none of the 16 is closed.** G3 remains open until step 3 reports R21 with disclosures A–D (P1 is met). G1, G2 and G4–G16 close only in steps 2–8, none of which is complete.
+- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current (2026-12-09): 1 of the 16 is closed: G11 (model card), by step 2.** G3 remains open until step 3 reports R21 with disclosures A–D (P1 is met). Step 2 also completed G2's R23 and R24 parts and its share of G1, but G1, G2 and the other GAPs close only when steps 3–8 finish their parts.
 
 ### 15.7 Acceptance criteria (milestone)
 - The roadmap §14 checklist is complete for P1.
@@ -1218,7 +1220,7 @@ Every citation is checked against its source (title, authors, year, venue or arX
 | D6 | Screenshots, including tablet and phone widths | Step 4d | |
 | D7 | `docs/openapi.json` plus README API section; I1 docs | Steps 4b, 6 | |
 | D8 | Version and tag name | Step 6 | |
-| D9 | Outward actions, each separate: Hugging Face upload (private), Hugging Face public, tag push, GitHub release, repo public | Steps 2d, 6, 7 | |
+| D9 | Outward actions, each separate: Hugging Face upload (private), Hugging Face public, tag push, GitHub release, repo public | Steps 2d, 6, 7 | Hugging Face private upload: approved and done (2026-12-09, step 2d). Hugging Face public, tag push, GitHub release and repo public: open. |
 | D10 | Feature-branch/pull-request item as a documented deviation | Step 3, final checklist | |
 
 ### 15.10 Approval gates (each separate and explicit)
@@ -1242,7 +1244,7 @@ Public deployment (R56 local-only fallback, Q5); the synthetic demo database (Q2
 - Design doc revision note r10 described only the completion of §14.2 and did not mention the disclosure additions committed in `f24eb06`. Revision note r11, added with this section, records them. No gate depended on it.
 
 ### 15.13 Status
-SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is in progress: 2a done, 2b prepared for owner review, 2c done (no leaks found), 2d not started. The items, each separate:
+SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **complete** (2026-12-09): 2a, 2b, 2c and 2d done; the Hub model card rendering check passed. Steps 3–8 have not started. The items, each separate:
 1. **P1, R21 evidence: met** against criteria 1–7 (revision 12.4). Former criterion 8 was removed by owner decision. Session 2's 34 records stay in the results, and its missing logs stay disclosed.
 2. **P2, disclosures (pre-implementation stage met; report stage outstanding):** A–D were added to and verified in `KV_CACHE.md` and design §14.2, committed in `f24eb06` and pushed (CI run `48074572709`, all 6 jobs passed). This authorizes no further push or publication. The report's disclosures follow in step 3, as part of its acceptance.
 3. **P3:** met (`3f3d8a3`; CI run `48029063415`, all 6 jobs).
@@ -1251,6 +1253,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is in pro
 6. **D1 (pending):** the API default model, currently `base_q8_0`; Docker separately serves `sft_q4_k_m`. Required before steps 4a and 5 only. The earlier `sft_q4_k_m` selection awaits the owner's explicit confirmation.
 7. **D2: decided** (2026-12-08): SFT LoRA adapter and GGUF Q4_K_M only; GRPO not published.
 8. **D3: decided** (2026-12-08): CC BY-SA 4.0 for the published derivatives; the base model's Apache-2.0 licence and notice are kept.
+9. **Hugging Face repo (step 2d):** `Manish1806/spider-text-to-sql` (https://huggingface.co/Manish1806/spider-text-to-sql), **private**; upload commit `158d78f9403536da9bf2bb75d79768881c9568c4`; all seven approved files verified on the Hub against the local manifest.
 
 **Assumptions:** Hugging Face namespace `Manish1806`; local-only deployment stays; no paid services. No licence is assumed valid until 2a verifies it.
 
@@ -1266,6 +1269,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is in pro
 - **Revision 12.3** rewords P2's prerequisite so §14.2 must be completed and verified before implementation, without requiring the step 3 report. Everything else is unchanged.
 - **Revision 12.4** removes former criterion 8 (evidence preservation outside Colab) from the active R21 completion criteria, by **owner decision** on 2026-12-08. The evidence inventory and every disclosure are kept as a record. P1 is reassessed against criteria 1–7. It also records two earlier owner decisions: P4 met and D5 decided.
 - **Revision 12.5** (made in §15) records owner decisions D2 and D3 and the start of SQL-6 step 2.
+- **Revision 12.6** (made in §15) records the completion of SQL-6 step 2.
 
 **Adoption into §15 (2026-12-08):** the text of revision 12.4 was moved here with editorial changes only, and no change to any criterion, status, decision, gate or dependency: section labels renumbered 15.1–15.14; second-person wording changed to "the owner"; P2 and Status item 2 updated to record that `f24eb06` was pushed (CI run `48074572709` passed); D5 and the intro point to this section; the design-doc revision-note issue (former K) marked resolved by revision note r11; the draft-only intro line removed; D1's note dates the earlier `sft_q4_k_m` selection (2026-12-08) instead of saying "this session"; and the removed criterion 8 text is embedded below, so this section does not depend on any draft outside the repository.
 
@@ -1365,6 +1369,14 @@ The change logs below are carried over word for word from the drafts. Their "Sec
 | 2 | **Owner decision D3:** CC BY-SA 4.0 for the published derivatives. The base model keeps Apache-2.0, with its licence and notice shipped unchanged; Spider credited. | §15.9 (D3); §15.13 item 8 |
 | 3 | SQL-6 started with the owner's authorization. Step 2 status added: 2a done (`THIRD_PARTY_NOTICES.md`), 2b prepared for review, 2c done (gitleaks: no leaks found), 2d not started. Title, intro, §15.6 ("none of which is complete") and the Status header updated to match. | §15 title and intro; §15.3 step 2; §15.6; §15.13 |
 | 4 | **Unchanged:** all criteria, P1–P4, D1 (pending), D4–D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
+
+**Revision 12.5 → 12.6** (made in §15, 2026-12-09)
+| # | Change | Section |
+|---|---|---|
+| 1 | Step 2 recorded as complete: 2a, 2b, 2c and 2d done; Hub model card rendering check passed (owner). Private repo `Manish1806/spider-text-to-sql`, upload commit `158d78f9403536da9bf2bb75d79768881c9568c4`, seven files verified against the local manifest. | §15.3 step 2; §15.13 status and item 9 |
+| 2 | D9: the Hugging Face private upload recorded as approved and done; its other outward actions stay open. | §15.9 (D9) |
+| 3 | §15.6 current GAP status: G11 closed by step 2; G2's R23 and R24 parts done; all other GAPs still open. | §15.6 |
+| 4 | **Unchanged:** all criteria, P1–P4, D1 (pending), D4–D8, D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 
