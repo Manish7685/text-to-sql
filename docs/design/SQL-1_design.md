@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r11 (2026-12-08):** §15 added: the SQL-6 release plan, adopted from release plan revision 12.4 (owner decision D5); §15 is its authoritative home. This note also records that §14.2's KV-cache session disclosures were expanded in `f24eb06`. No earlier section changed.
+
 **Revision r10 (2026-12-07):** §14 added: SQL-5 results (GGUF benchmark, API, UI, Docker); §14.2 (KV cache, P1-R21) completed 2026-12-08 from the 40-question Colab measurement. No earlier section changed.
 
 **Revision r9 (2026-12-03):** §13.6 wording corrected after the SQL-4 review (prompt-selection counts, no-SQL steps, flight_2 explanation). No measurement or result changed.
@@ -939,6 +941,416 @@ not in CI. Commits: `9455e69` (benchmark tooling + API), `8b89465` (UI), `547bae
 - Served default: the API config still says `base_q8_0` and says to revisit once the SFT runs were
   complete (they are); Docker already serves `sft_q4_k_m`. Owner decision pending; nothing changed.
 - Unexplained: F16 decode speed and peak RSS vs file size (§14.1).
+
+## 15. SQL-6: release plan (adopted 2026-12-08; not started)
+
+This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.4**, adopted by the owner on 2026-12-08, with its full revision history in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
+
+**Note:** the notebook's step 7 check still accepts the laptop merge's hash, as it did before. The R21 validation below is what enforces the stricter rule: it accepts records only from the accepted Colab merge and its manifest. The notebook isn't changed by this plan.
+
+### 15.1 Audit baseline (audit-time snapshot; not the current status)
+The counts below are the corrected release audit **as it stood when the audit was done**. They are kept as the baseline that SQL-6 closes; current progress is tracked in §15.2 and §15.6.
+
+| Class | Count at audit time |
+|---|---:|
+| MET | 24 |
+| GAP | 16 |
+| N/A | 1 (authentication and rate limiting: not public) |
+| DEVIATION | 1 (direct commits to `main`, no feature branches or pull requests) |
+| Personal task, not audited | 1 (interview rehearsal) |
+| Portfolio-level (P) | 5 |
+
+| ID | GAP | Specifics |
+|---|---|---|
+| G1 | References documented in release materials | Design §9 references kept, but absent from the README, report and card |
+| G2 | Core requirements | R23, R24, R25, R30, R58 |
+| G3 | Advanced items | **R21 measured. P1 met against criteria 1–7 (revision 12.4). P2's pre-implementation stage is met and pushed (`f24eb06`); its report stage is due in step 3.** |
+| G4 | Responsive layout | Unverified below 1,400 px |
+| G5 | Usage instructions | Thin |
+| G6 | OpenAPI docs published | Only live at `/docs` |
+| G7 | README 19 items | 6 met / 6 partial / 7 missing |
+| G8 | Architecture diagram + screenshots | No diagram; screenshots outside the repo, pre-polish |
+| G9 | CI badge | None |
+| G10 | Technical report | None |
+| G11 | Model card | None |
+| G12 | `REPRODUCE.md` tested | Doesn't exist |
+| G13 | Demo video or screenshots | Outdated |
+| G14 | Bullets use measured values | None |
+| G15 | Each metric linked to a result file | Ledger has no SQL rows |
+| G16 | No repeated headlines | Checkable only once bullets exist |
+
+### 15.2 Prerequisites (SQL-6 implementation starts only when all hold)
+| # | Prerequisite | State |
+|---|---|---|
+| P1 | R21 completed per the **R21 completion criteria** below (closes G3) | **Met** against criteria 1–7 (reassessed in revision 12.4; evidence in "P1 by criterion"). Former criterion 8 was removed by owner decision; it was **not** satisfied. Session 2 ran and produced 34 records, all kept in the results. Its monitor and output logs are missing and unrecoverable, and that stays disclosed (disclosures A and C; evidence inventory below). |
+| P2 | §14.2 completed and verified **before implementation** from R21's own measurement results (`full_report.json` and `KV_CACHE.md`). This does **not** require the step 3 technical report. `KV_CACHE.md` replaces `KV_CACHE_DEFERRED.md`; `NOTES.md` updated; SQL-5 closed in the tracker. | §14.2, `KV_CACHE.md`, `NOTES.md` and the SQL-5 tracker closure exist (`3f3d8a3`). **P2 is staged in two stages:**<br>**Stage 1, pre-implementation (part of this prerequisite): met.** Disclosures A–D were added to and verified in `KV_CACHE.md` and design §14.2, committed in `f24eb06` and pushed to `origin/main` on 2026-12-08 (CI run `48074572709`, all 6 jobs passed). Meeting this stage authorizes no further push or publication.<br>**Stage 2, step 3 (not part of this prerequisite): outstanding.** The matching report disclosures are added and verified as part of step 3's report acceptance. Report completion is **not** a pre-implementation prerequisite, and stage 1 does **not** satisfy step 3. |
+| P3 | Commit and push §14 (r10) with the R21 result | **Met:** committed and pushed as `3f3d8a3`; CI run `48029063415` passed all 6 jobs |
+| P4 | Owner's end-of-milestone reviews of SQL-1 (O2) and SQL-4 | **Met on the owner's statement (2026-12-08)** that both reviews are done and accepted. Tracker not updated. |
+
+**D1 (the API default model) is not a global prerequisite.** It stays **pending** and is **mandatory before step 4a and step 5**.
+
+#### P1 evidence status
+**Run-level evidence (covers the run as a whole, not each session):**
+- R21 holds 80 records: 40 questions × cache on and off.
+- All records sit in run folder `e339f65e1736`, and no other folder exists under `sql5/kv/`.
+- The run ID is derived from the merge-manifest hash `0bccef83…`. The kept Drive manifest hashes to that value and lists `model.safetensors` as `c40899d6b386ecc45863f9b7c14e52e0c8e471f53cabfd8aaaab7228c923a1a4`.
+- This is consistent with one model throughout. It is **not** an independent per-session verification: the experiment's refusal to start on an incomplete merged model is a property of the code, not a recorded check for each session.
+- **Cross-reference:** the per-session checks are documented separately. The session table below records each session's own step 7 verification of `c40899d6…`, and criterion 4 (in "P1 by criterion" and the R21 completion criteria) assesses them. The run-level evidence supports those checks; it doesn't replace them.
+
+**Session-specific provenance:**
+| Session | Records | Provenance | Status |
+|---|---|---|---|
+| **1.** Initial pilot, 2026-12-07 16:31 UTC | 4 | Merged in that runtime by the repo's merge step; merge log at 16:21 UTC; weights `c40899d6…` | **Verified** |
+| **2.** Resumed, 2026-12-07 17:14 UTC | 34 | A saved notebook revision shows step 7 verifying the runtime's **local** merged model: `c40899d6…a1a4`, accepted, no re-merge. Step 8's plan check and step 9's RAM preflight (11.19 GiB) both passed. The revision and its step 7–13 outputs are preserved in `kv_colab/session2/`, hashes verified. **Run evidence incomplete:** the revision shows only the first 15 of 34 generations, the monitor and output log files are missing, and how the session ended is unknown. | **Model provenance recovered; run evidence incomplete** |
+| **3.** Resumed, 2026-12-08 04:40 UTC | 42 | **Source:** recovered from the outputs Colab saved into the Drive notebook. **Model:** restored the kept merged model from Drive, with no re-merge. **Step 7:** verified it as the accepted model, `model.safetensors` `c40899d6…a1a4`, accepted. **Step 8:** plan check passed. **Step 9:** RAM preflight passed, with 11.37 GiB available. **Preserved:** the notebook copy and its step 7–9 outputs are in `kv_colab/session3/` (`sql5_kv_cache_colab_cpu.session3.ipynb`, `session3_steps7-9_outputs.txt`, `SHA256SUMS.txt`), hashes verified. | **Recovered and preserved** |
+
+**Outstanding P1 actions:**
+- **Done:** session 2's revision-history check; its evidence is preserved.
+- **Done:** session 3's preservation.
+- **Remaining:** none for P1. Session 2's monitor and output log files remain missing and unrecoverable. This is no longer an acceptance criterion (revision 12.4, owner decision), but it stays disclosed in `KV_CACHE.md`, design §14.2 and, in step 3, the report.
+
+**P1 by criterion:**
+| Criterion | Status | Evidence |
+|---|---|---|
+| 1. 80 records, pairs complete, `DONE.json`, no duplicates | Met | `kv.jsonl`: 80 records, all distinct; `DONE.json` 2026-12-08T09:00:48Z |
+| 2. `config.json` matches the plan | Met | n = 40; `p-0shot-fe5478df10`; `9cdf42542ade`; ID hash `568954472e015d74` (newline-joined, the notebook's method); `float32`; `threads: 8`; `max_new_tokens: 256` |
+| 3. Planned alternation across sessions | Met | Record order equals `mode_order` exactly |
+| 4. One model, `c40899d6…`, matching manifest, every session | **Met** | Session 1 merged in its own runtime. Session 2's step 7 verified the local copy (preserved revision). Session 3's step 7 restored and verified the Drive copy. All records are in `e339f65e1736`, tied to the manifest. |
+| 5. Stop reasons for all 80 | Met | All 80 `eos` |
+| 6. Token identity | Met | 40 of 40; none differing |
+| 7. `summarize_kv` → `full_report.json`; write-up from `make_kv_report.py` | Met | `summarize_kv`'s output and `full_report.json` were independently recomputed from `kv.jsonl` and matched. The committed write-up carries four approved wording fixes made after generation: (1) the 15 named tensors are LoRA targets; (2) first-token time "essentially unchanged"; (3) dependency vs wheel provenance; (4) `KV_CACHE.md` listed among §14's sources |
+
+*Former criterion 8 (evidence preserved outside Colab) was removed from the active criteria by owner decision in revision 12.4. At removal it was **incomplete**: session 2's logs were missing. The inventory below is kept as a record.*
+
+**R21 evidence inventory (record only; not an acceptance criterion since revision 12.4)** (in `text2sql-artifacts/sql5/kv_colab/`; filenames taken from the folder listing, which matches the Drive listing):
+- **Copied and hash-verified (21 files):**
+  - **Run folder `run/` (5):** `kv.jsonl`, `config.json`, `DONE.json`, `sessions.jsonl`, `model_config.json`
+  - **Merged model `merged/` (1):** `merge_manifest.json`
+  - **Logs `logs/` (15):**
+    - **Reports and records (5):** `full_report.json`, `pilot_report.json`, `merge_tensor_compare.json`, `MERGE_DECISION.md`, `pip-freeze.txt`
+    - **Monitor and output logs, preserved (10, five runs):**
+      | Run | Monitor log | Output log |
+      |---|---|---|
+      | First merge attempt (2026-12-07 14:59:58 UTC) | `merge-20261207T145958Z.monitor.jsonl` | `merge-20261207T145958Z.out.log` |
+      | Merge that produced the accepted model (2026-12-07 16:21:01 UTC) | `merge-20261207T162101Z.monitor.jsonl` | `merge-20261207T162101Z.out.log` |
+      | Failed pilot attempt, no records (2026-12-07 16:16:47 UTC) | `kv-pilot-20261207T161647Z.monitor.jsonl` | `kv-pilot-20261207T161647Z.out.log` |
+      | Pilot = session 1 (launched 2026-12-07 16:31:13 UTC) | `kv-pilot-20261207T163113Z.monitor.jsonl` | `kv-pilot-20261207T163113Z.out.log` |
+      | **Full run = session 3** (launched 2026-12-08 04:39:09 UTC; `sessions.jsonl` session start 04:40:04 UTC) | `kv-full-20261208T043909Z.monitor.jsonl` | `kv-full-20261208T043909Z.out.log` |
+- **Missing, not preserved:**
+  - **The monitor and output logs of session 2's full-run session** (started 2026-12-07 17:14:50 UTC).
+  - No `kv-full-` log from that session exists in the Drive log folder or anywhere else checked, so its filenames are **unavailable**.
+  - None of the 21 files is a substitute.
+- **Session 3's step 7–9 outputs, preserved:** in `kv_colab/session3/` (notebook copy, outputs text, `SHA256SUMS.txt`; hashes verified).
+- **Also preserved, but not a substitute for the missing logs:** session 2's notebook revision and step 7–13 outputs in `kv_colab/session2/`.
+
+#### R21 completion criteria (all required before P1 counts as met)
+**Validation of the full run (from the run's own files, `MyDrive/text2sql/sql5/kv/e339f65e1736/`):**
+1. Exactly 80 records: 40 questions × cache on/off, each pair complete, `DONE.json` present, no duplicate (question, mode) pairs.
+2. The run's `config.json` matches the planned subset: n = 40, prompt version `p-0shot-fe5478df10`, dataset manifest `9cdf42542ade`, question-ID hash `568954472e015d74`, `dtype: float32`, `threads: 8`, `max_new_tokens: 256`.
+3. Record order equals the planned alternation (`mode_order`: even-indexed questions cache-on first, odd ones cache-off first), across all sessions.
+4. **Session validation: exactly one model for all 80 records.**
+   - **The required model:** every session, initial and resumed, must use **exactly the owner-accepted Colab merge**: `model.safetensors` SHA-256 `c40899d6b386ecc45863f9b7c14e52e0c8e471f53cabfd8aaaab7228c923a1a4`, with its matching `merge_manifest.json`. **The laptop merge (`101bc67f…`) and any other merge are not acceptable for any session.**
+   - **Matching manifest:** the kept copy's `merge_manifest.json` (in `sql5/kv_merged/sft_checkpoint-816/`) must:
+     - list `model.safetensors` = `c40899d6…` in its `files`
+     - hash to the value behind run ID `e339f65e1736` (the run ID is derived from that hash)
+
+     A different manifest would have written to a different run folder.
+   - **Initial session** (`2026-12-07T16:31:51Z`, the 4 pilot records): the model was produced in that runtime by the repo's merge step; its weights hash to `c40899d6…`, and its manifest defines the run ID.
+   - **Resumed sessions:** each reused that runtime's local copy or restored the copy kept on Drive, and **never re-merged**. Each must show the same `c40899d6…` weights and the same manifest.
+   - **Same manifest throughout:**
+     - every record sits in `e339f65e1736`
+     - no other folder under `sql5/kv/` holds records (if one does, it's reported and its records excluded)
+     - the kept manifest is byte-identical to the one behind the run ID
+   - **Completeness checks before a resumed session generates records:** each resumed session must pass all of these before step 13 generates anything:
+     - notebook step 7 (`merged_is_complete`: manifest present, every file's hash matches), with the weights hashing to `c40899d6…`
+     - step 8 (the plan check)
+     - step 9 (RAM preflight)
+     - the experiment's own refusal to start on an incomplete merged model (`src/text2sql/bench/__main__.py:86`)
+
+     A session that fails any of these, or shows any weights other than `c40899d6…`, generates no accepted records, and that's reported.
+   - Each session is listed from `sessions.jsonl` and the records' `session` field, marked initial or resumed, with its record count, its host and software versions, and how the model was obtained.
+5. Stop reasons reported for all 80; any `max_new_tokens` stop is reported, not hidden.
+6. Token identity reported as N of 40, with differing question IDs listed and examined; non-identity is never filtered out.
+7. Summary produced by the experiment's own `summarize_kv` (notebook step 14 passes) and saved as `full_report.json`. The write-up is generated by `make_kv_report.py` from those files only.
+
+*Former criterion 8 (evidence preserved outside Colab, including the monitor and output logs of every run) was removed by owner decision in revision 12.4. Its full text is recorded in §15.14 ("Removed criterion 8, as worded in revision 12.3"). Removing it deletes no evidence: the 21 hash-verified files and both session folders stay preserved, as listed in the evidence inventory.*
+
+#### Disclosures required in `KV_CACHE.md`, design §14.2 and the report
+**Already present in `KV_CACHE.md` and §14.2 (`3f3d8a3`); carried into the report during step 3:**
+- **Hardware:** Colab free CPU runtime, 1 physical core / 2 logical, 12.67 GiB RAM, no GPU; not the GGUF benchmark laptop.
+- **Threads:** `threads: 8` kept on 2 logical CPUs. Absolute times are oversubscribed; the on/off ratio is the result.
+- **Model:** re-merged on Colab. The Colab merge differs from the laptop merge in 49 of 338 tensors. The 15 named in the comparison are all LoRA target layers. The differences are rounding-level; the cause has not been verified. The other 289 tensors, the size and the header are identical; the size of the differences was not measured; the owner accepted it (`MERGE_DECISION.md`).
+- **Pilot records:** the 4 pilot generations are part of the 80.
+- **Comparability:** not comparable with the GGUF table.
+
+**P2 disclosures A–D: present in two of the three destinations.**
+- **Done:** added to and verified in `KV_CACHE.md` and design §14.2, committed in `f24eb06` and pushed (CI run `48074572709` passed).
+- **Outstanding:** the report, where they're added and verified during step 3 as part of its acceptance.
+- **A. Disconnects and model provenance:**
+  - The full run was interrupted once, between sessions 2 and 3, cause not recorded. The session 1 → 2 transition was the planned start of the full run.
+  - Session 2 reused the runtime's local copy, verified as `c40899d6…` by its step 7 (preserved revision). Only 15 of its 34 generations appear in that revision, its log files are missing, and how it ended is unknown.
+  - Session 3 restored the copy from Drive, verified as `c40899d6…`.
+- **B. Colab-only environment:** the notebook lives outside the repository, with two Colab-only fixes: `virtualenv`, and a `psutil` no-battery shim. Software versions come from `sessions.jsonl`; repo code is unchanged.
+- **C. Memory measurement method:** the experiment's own process peak was 8,656 MiB (about 8.45 GiB, session 1). The notebook monitor's peak, sampled every 2 seconds, was 7.641 GiB (session 3; 7.24 GiB in the pilot; no monitor log survives for session 2). They are different measurement methods from different sessions, not contradictory readings of the same metric. The KV-cache size is arithmetic, not a measurement.
+- **D. Earlier failed pilot:** an earlier pilot attempt found no merged model and wrote no records.
+
+### 15.3 Implementation steps (original order; each opens with its decision gate and ends with a stop for review)
+
+**Step 1: Release audit.** Done.
+
+**Step 2: Hugging Face model release.** Closes G11, G2 (R23, R24).
+- **Decision gate:** D2; D3 (only after 2a); D9-HF.
+- **2a, mandatory licence verification before any upload (no licence is assumed valid, Apache-2.0 included):**
+  - **Base model** Qwen/Qwen2.5-Coder-1.5B-Instruct: its model card and `LICENSE` at revision `2e1fd397…`, including any conditions for derivatives.
+  - **Spider 1.0:** the authors' licence (CC BY-SA 4.0 recorded 2026-11-25), and what attribution and ShareAlike mean for fine-tuned weights. The owner's decision.
+  - **Training inputs:** confirm from design §12.1 and the configs that only Spider train data was used (no Gemini or Groq outputs).
+  - **Tools:** llama.cpp, the evaluator, and any terms affecting the GGUF or merged weights.
+  - **Record each check:** URL, date, revision, and the licence text or quote, in `THIRD_PARTY_NOTICES.md` and the card.
+  - **If anything conflicts or is unclear, stop and report.**
+- **2b:** the model repo under `Manish1806`:
+  - the D2 artifacts, with hashes matching the manifest
+  - the card per roadmap §11.3 (intended use; training data and licence; config; what ran: SFT; GRPO ran, +0.5 EX, not significant; no DPO; R39; results linked to `results/`; limitations)
+  - references per §15.4
+- **2c:** a gitleaks scan of the upload folder.
+- **2d:** upload (separately approved, the owner's login) to a **private** repo and verify it. Public only through step 7.
+- *Acceptance:* licence checks recorded; files and hashes verified on the Hub; the card renders and covers roadmap §11.3; numbers trace to `results/`.
+
+**Step 3: Technical report.** Closes G10, part of G1, G2 (R25), and the reporting side of G3.
+- **Decision gate:** D4, D10.
+- Roadmap §11.3 sections with the roadmap §15.1 evidence labels. R21 is reported only per its criteria and disclosures, **including disclosures A–D (P2's report stage)**. Record the commit-workflow deviation and that the frontend isn't in CI.
+- *Acceptance:* all sections present; numbers cross-checked; §15.4 references cited and verified; **disclosures A–D present in the report and verified as consistent with `KV_CACHE.md` and §14.2**.
+
+**Step 4: README, docs and UI evidence.** Closes G7, G8, G9, G13, G6, G4, G5, part of G1, and the README part of G2 (R30).
+- **Decision gate:** **D1 (mandatory before 4a)**, D7 (4b), D6 (4d), explicit approval for 4c and any responsive fix.
+- **4a:** README to all 19 items (status line; SQL-5 table; research question, motivation, contributions; Mermaid diagram; tech stack; training and evaluation summaries; limitations; future work; references; CI badge; "local only, no public demo"), describing the default model per D1.
+- **4b:** `docs/openapi.json` plus a README endpoint section, including the I1 `schema_ddl` contract.
+- **4c:** a usage hint on the Query view (explicit approval; tests re-run).
+- **4d:** screenshots at desktop, tablet and phone widths; responsive fixes only with explicit approval.
+- *Acceptance:* 19 items present; links resolve; badge live; screenshots current; responsive check recorded; web tests pass after 4c.
+
+**Step 5: `REPRODUCE.md`.** Closes G12, G2 (R58).
+- **Decision gate:** **D1 (mandatory before step 5)**; explicit approval for any new fetch helper.
+- Run it end to end from a clean clone with the published artifacts; record real outputs and timings.
+- *Acceptance:* followed literally, it produces a correct answer from the published model.
+
+**Step 6: Version, I1 contract and tagged release.**
+- **Decision gate:** D8, D7, D9-tag, D9-release.
+- **Release security gate:** CI green on the release commit, plus a fresh gitleaks full-history scan of it, before the tag push or any GitHub release.
+- Tag push and GitHub release, each separately approved. While the repo is private, the release is not public distribution.
+- *Acceptance:* the tag is on the scanned, CI-green commit; the I1 contract is documented and versioned.
+
+**Step 7: Pre-publication gate, then public distribution.**
+- **Decision gate:** D9-public, D9-HF-public.
+- **Mandatory gate, immediately before any visibility change; every item must pass:**
+  1. a fresh gitleaks full-history scan
+  2. no personal paths or identifiers in tracked files
+  3. SQL-2 files hold only aggregate Gemini/Groq results
+  4. no Spider databases or weights tracked
+  5. CI green on `main`
+  6. the 2a licence findings still valid
+- On failure, everything stays private and the failure is reported. On a pass, the GitHub and Hugging Face repos go public **only with separate approvals**.
+- *Acceptance:* gate results recorded; approvals logged.
+
+**Step 8: Claim ledger and resume bullets.** Closes G14, G15, G16.
+- **Decision gate:** explicit approval of the tracker §6 edits.
+- Ledger rows linked to files and commits; bullets only from them; headlines checked against RAG.
+- *Acceptance:* every number linked; measured values only; no repeated headline.
+
+### 15.4 References (all applicable design §9 references covered)
+| Reference (design §9) | Role | Report | README | Model card |
+|---|---|---|---|---|
+| DeepSeekMath (Shao et al., 2024), GRPO | Method used in SQL-4 | Background, method | Yes | Yes |
+| Spider (Yu et al., 2018) | Training data and benchmark | Data, setup | Yes | Yes (data, licence, attribution) |
+| BIRD (Li et al., 2023) | Considered; excluded (decision B, §10) | Related work, scope | Yes (scope note) | No |
+| QLoRA (Dettmers et al., 2023) | SFT method (SQL-3) | Method | Yes | Yes |
+| DPO (Rafailov et al., 2023) | Fallback, not used | Related work; R39 | Yes | Yes ("no DPO") |
+
+Every citation is checked against its source (title, authors, year, venue or arXiv ID) before inclusion, and none is invented. References beyond §9 are added only where the text relies on them, verified the same way, and listed as additions.
+
+### 15.5 Map from GAPs to steps
+| GAP | Step | GAP | Step |
+|---|---|---|---|
+| G1 | 2, 3, 4a | G9 | 4a |
+| G2 | 2 (R23, R24), 3 (R25), 4 (R30), 5 (R58) | G10 | 3 |
+| G3 | P1–P2, reported in 3 | G11 | 2 |
+| G4 | 4d | G12 | 5 |
+| G5 | 4c | G13 | 4d |
+| G6 | 4b, 6 | G14–G16 | 8 |
+| G7 | 4a | | |
+| G8 | 4a, 4d | | |
+
+### 15.6 Validation
+- Numbers in the card, report and README trace to `results/`.
+- R21 validated per its criteria.
+- Licence verification (2a) recorded before any upload.
+- `REPRODUCE.md` executed from a clean clone.
+- Hub files and hashes verified.
+- Python and web suites re-run; CI green on the release commit and the tag.
+- The gitleaks scans pass at 2c, 6 and 7.
+- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current: none of the 16 is closed.** G3 remains open until step 3 reports R21 with disclosures A–D (P1 is met). G1, G2 and G4–G16 close only in steps 2–8, none of which has started.
+
+### 15.7 Acceptance criteria (milestone)
+- The roadmap §14 checklist is complete for P1.
+- R23, R24, R25, R30, R39 and R58 met with evidence; R21 met per its criteria.
+- The roadmap's P1 definition of completion holds.
+- A tagged release and a documented I1 contract exist.
+- Public distribution only after step 7's gate and the owner's approvals; bullets only from the ledger.
+
+### 15.8 Dependencies
+- R21 → SQL-5 closes → SQL-6.
+- Step 2a → 2b–2d → steps 3–5.
+- D1 → 4a and 5.
+- Step 4c → 4d.
+- Steps 3–5 → 6 (release gate, tag) → 7 (pre-publication gate, public) → 8.
+- The Copilot milestone COP-0 depends on step 6.
+
+### 15.9 Decisions mapped to gates
+| # | Decision | Gate at | Notes |
+|---|---|---|---|
+| D1 | API default model: which variant `configs/sql5_api.yaml` serves when a request names none (currently `base_q8_0`; Docker serves `sft_q4_k_m`). It affects the API config and the defaults described in the README, `REPRODUCE.md` and screenshots, but no benchmark result, D2 or R21 | **Mandatory before 4a and 5** | **Pending.** An earlier selection of `sft_q4_k_m` was made during review on 2026-12-08. It is not treated as resolving D1 without the owner's explicit confirmation. |
+| D2 | Hugging Face artifacts (SFT adapter, merged FP16, GGUF Q8_0 and/or Q4_K_M, GRPO checkpoint-200 or not) | Step 2 | |
+| D3 | Licence for the published derivatives | Step 2, after 2a | Not assumed |
+| D4 | Report format and location | Step 3 | |
+| D5 | Where this plan lives | Before step 2 | **Decided (2026-12-08): this section (§15).** |
+| D6 | Screenshots, including tablet and phone widths | Step 4d | |
+| D7 | `docs/openapi.json` plus README API section; I1 docs | Steps 4b, 6 | |
+| D8 | Version and tag name | Step 6 | |
+| D9 | Outward actions, each separate: Hugging Face upload (private), Hugging Face public, tag push, GitHub release, repo public | Steps 2d, 6, 7 | |
+| D10 | Feature-branch/pull-request item as a documented deviation | Step 3, final checklist | |
+
+### 15.10 Approval gates (each separate and explicit)
+| Action | Approval | Required before approval |
+|---|---|---|
+| Hugging Face upload (private repo) | Explicit | 2a licence verification, 2c scan, D2, D3 |
+| Hugging Face repo public | Explicit | Step 7 gate |
+| UI code change (4c) | Explicit | Change shown; tests re-run after |
+| Any responsive fix (4d) | Explicit | Issue shown with screenshot evidence; tests re-run after |
+| Any new fetch helper (step 5) | Explicit | Code and tests shown |
+| Tag push | Explicit | Step 6 release security gate |
+| GitHub release | Explicit | Step 6 release security gate |
+| GitHub repo public | Explicit | Step 7 gate |
+| Tracker edits (SQL-5 close, claim ledger, any other) | Explicit | Diff shown; SEC content verified unchanged |
+| Every commit and push | Explicit | As always |
+
+### 15.11 Deferred / out of scope
+Public deployment (R56 local-only fallback, Q5); the synthetic demo database (Q2); a frontend CI job; a demo video; investigating the F16 decode speed and the RAM-vs-file-size pattern; Docker inference timing.
+
+### 15.12 Repository documentation issue (resolved)
+- Design doc revision note r10 described only the completion of §14.2 and did not mention the disclosure additions committed in `f24eb06`. Revision note r11, added with this section, records them. No gate depended on it.
+
+### 15.13 Status
+SQL-6 implementation has **not started**, and there is no approval to implement it. Starting step 2 needs the owner's separate authorization. The items, each separate:
+1. **P1, R21 evidence: met** against criteria 1–7 (revision 12.4). Former criterion 8 was removed by owner decision. Session 2's 34 records stay in the results, and its missing logs stay disclosed.
+2. **P2, disclosures (pre-implementation stage met; report stage outstanding):** A–D were added to and verified in `KV_CACHE.md` and design §14.2, committed in `f24eb06` and pushed (CI run `48074572709`, all 6 jobs passed). This authorizes no further push or publication. The report's disclosures follow in step 3, as part of its acceptance.
+3. **P3:** met (`3f3d8a3`; CI run `48029063415`, all 6 jobs).
+4. **P4, reviews: met** on the owner's statement (2026-12-08) that both are done and accepted. Tracker not updated.
+5. **D5: decided** (2026-12-08): this section (§15).
+6. **D1 (pending):** the API default model, currently `base_q8_0`; Docker separately serves `sft_q4_k_m`. Required before steps 4a and 5 only. The earlier `sft_q4_k_m` selection awaits the owner's explicit confirmation.
+
+**Assumptions:** Hugging Face namespace `Manish1806`; local-only deployment stays; no paid services. No licence is assumed valid until 2a verifies it.
+
+### 15.14 Revision history
+
+**Summary by revision** (from the revision 12.4 draft):
+- **Revision 9** recorded your two decisions (staged P2 verification; a strict P1 with no waiver), spelled out which files criterion 8 covers, and cleaned up the revision 8 text under review.
+- **Revision 10** added preserving session 3's step 7–9 outputs to criterion 8 (as 8b) and named `DONE.json` and `pip-freeze.txt` in 8a.
+- **Revision 11** recorded the session 2 evidence recovered from the Colab revision history. Session 2's model provenance is recovered, but its run evidence is incomplete. It was delivered as changed entries only.
+- **Revision 12** corrected entries left stale after revision 11 and added the missing revision 11 records.
+- **Revision 12.1** restated the session 3 row, corrected section E's G3 wording, separated session 2's missing logs in criterion 8, cross-referenced the per-session checks, and recorded the design-doc r10 issue.
+- **Revision 12.2** split P2's two stages explicitly and listed the 10 preserved log filenames by run.
+- **Revision 12.3** rewords P2's prerequisite so §14.2 must be completed and verified before implementation, without requiring the step 3 report. Everything else is unchanged.
+- **Revision 12.4** removes former criterion 8 (evidence preservation outside Colab) from the active R21 completion criteria, by **owner decision** on 2026-12-08. The evidence inventory and every disclosure are kept as a record. P1 is reassessed against criteria 1–7. It also records two earlier owner decisions: P4 met and D5 decided.
+
+**Adoption into §15 (2026-12-08):** the text of revision 12.4 was moved here with editorial changes only, and no change to any criterion, status, decision, gate or dependency: section labels renumbered 15.1–15.14; second-person wording changed to "the owner"; P2 and Status item 2 updated to record that `f24eb06` was pushed (CI run `48074572709` passed); D5 and the intro point to this section; the design-doc revision-note issue (former K) marked resolved by revision note r11; the draft-only intro line removed; D1's note dates the earlier `sft_q4_k_m` selection (2026-12-08) instead of saying "this session"; and the removed criterion 8 text is embedded below, so this section does not depend on any draft outside the repository.
+
+The change logs below are carried over word for word from the drafts. Their "Section" column uses the plan's former labels: 0 = §15.1, A = §15.2, B = §15.3, C = §15.4, D = §15.5, E = §15.6, F = §15.7, G = §15.8, H = §15.9, I = §15.10, J = §15.11, K = §15.12, Status = §15.13. Throughout this subsection, "you" and "your" refer to the owner.
+
+**Removed criterion 8, as worded in revision 12.3** (kept verbatim as a record; not an active criterion since revision 12.4; "the criterion 8 inventory above" refers to what is now the R21 evidence inventory in §15.2):
+
+> 8. Evidence preserved outside Colab:
+>    - **8a.** `kv.jsonl`, `config.json`, `DONE.json`, `sessions.jsonl`, `model_config.json`, `full_report.json`, `pilot_report.json`, `merge_tensor_compare.json`, `MERGE_DECISION.md`, `pip-freeze.txt`, the kept model's `merge_manifest.json`, and the monitor and output logs, copied to `text2sql-artifacts/sql5/kv_colab/` with hashes verified.
+>      - *Inventory note (requirement unchanged):* "the monitor and output logs" covers every run. The 10 preserved files (five runs) and the missing session 2 full-run logs are listed in the criterion 8 inventory above. The missing logs are why 8a, and so criterion 8, is incomplete.
+>    - **8b.** Session 3's step 7–9 notebook outputs (step 7: merged model restored from Drive, no re-merge, `c40899d6…a1a4` accepted; step 8: plan check passed; step 9: RAM preflight passed, 11.37 GiB available), saved from the Drive notebook to `text2sql-artifacts/sql5/kv_colab/` with a hash recorded. These are **separate from the 21 hash-verified files** preserved under 8a. **Completed:** preserved in `kv_colab/session3/`, with your approval:
+>      - `sql5_kv_cache_colab_cpu.session3.ipynb` (39,565 B)
+>      - `session3_steps7-9_outputs.txt` (1,403 B)
+>      - `SHA256SUMS.txt`
+>
+>      The hashes were verified and still pass.
+
+**Revision 8 → 9**
+| # | Change | Section |
+|---|---|---|
+| 1 | **Clean-up:** the revision 8 text under review contained a duplicated title and introduction, prompt leakage, incomplete duplicate text and a corrupted step 6. Revision 9 corrects all four: one title and introduction, no prompt text, no duplicate or partial passages. | Header; throughout |
+| 2 | **Step 6 restored from revision 7:** taken from revision 7 in the session transcript, not reconstructed, with its decision gates (D8, D7, D9-tag, D9-release), release security gate and acceptance criteria. | B, step 6 |
+| 3a | **P2 staged:** pre-implementation verification covers `KV_CACHE.md` and §14.2 only. The report's disclosures A–D move into step 3's work and acceptance. The report is no longer a pre-implementation prerequisite. | A (P2 row); disclosures subsection; B, step 3; Status item 2 |
+| 3b | **P1 strict:** stated in the P1 row, the outstanding actions and the status that unrecovered session 2 evidence leaves P1 unmet and SQL-6 blocked, and that no waiver can satisfy P1. Revision 8's waiver option is removed. | A (P1 row; outstanding P1 actions); Status item 1 |
+| 4 | **Criterion 8 scope:** the 21 files are listed by group (run folder 5, merged model 1, logs 15) and by name. Session 2's logs and session 3's notebook outputs are explicitly listed as **not** among them. | A, criterion 8 row |
+| 5 | **Disclosure status:** the five disclosures already in `KV_CACHE.md` and §14.2 are marked as going into the report during step 3. A–D are marked as present in none of the three destinations, with the staged order. | Disclosures subsection |
+| 6 | **Unchanged from revision 8:** audit baseline and G3 wording, P3, P4, D1, D5, the session table, the R21 criteria text with the strict `c40899d6…` rule, the step 7 note, steps 1–2 and 4–8, references, the gap map, section E, dependencies, decisions, approval gates and deferred items. | All other sections |
+
+**Revision 9 → 10**
+| # | Change | Section |
+|---|---|---|
+| 1 | Formal criterion 8 split into 8a (the existing evidence list, wording carried over; see row 4 for the two filenames added) and 8b (preserving session 3's step 7–9 notebook outputs: distinct from the 21 hash-verified files, not yet preserved, needs your approval). | A, R21 completion criteria |
+| 2 | Revision 8 → 9 change log corrected (rows 1 and 2). | Change log |
+| 3 | Title and revision note updated to revision 10. | Header |
+| 4 | Criterion 8a inventory: Added `DONE.json` and `pip-freeze.txt` to the explicit filename list. Both were already among the 21 preserved and hash-verified files; this corrects the omission in 8a without changing the file count or preservation status. | A, R21 completion criteria (8a) |
+
+**Revision 10 → 11** (delivered as changed entries only; recorded here)
+| # | Change | Section |
+|---|---|---|
+| 1 | Session table row 2: model provenance recovered from a saved notebook revision (step 7 verified the local copy `c40899d6…a1a4`; step 8 passed; step 9 11.19 GiB); revision and step 7–13 outputs preserved in `kv_colab/session2/`; run evidence incomplete (15 of 34 generations shown, log files missing, ending unknown). | A, session table |
+| 2 | P1 row: criteria 1–7 met; criterion 4 resolved; criterion 8 incomplete because session 2's log files are missing; strict, no waiver, SQL-6 blocked. | A, P1 row |
+| 3 | Criterion 4 row → Met, with the per-session evidence. | A, P1 by criterion |
+| 4 | Criterion 8 row: 8a preserved; session 3's outputs preserved in `kv_colab/session3/`; session 2's revision preserved in `kv_colab/session2/`; missing: session 2's log files. | A, P1 by criterion |
+| 5 | Outstanding P1 actions: session 2 check done and preserved; session 3 preservation done; remaining: session 2's log files, no recovery source identified. | A, outstanding P1 actions |
+| 6 | Disclosure A's session 2 content updated to the recovered facts. | Disclosures subsection |
+| 7 | Status item 1 updated to match. | Status |
+
+**Revision 11 → 12**
+| # | Change | Section |
+|---|---|---|
+| 1 | P2 row and Status item 2: pre-implementation stage met locally (A–D added and verified in `KV_CACHE.md` and §14.2, committed in `f24eb06`, not pushed). Records that the criterion doesn't require a push, that this doesn't authorize publication, and that it doesn't satisfy step 3. Report stage is still outstanding. | A, P2 row; Status item 2 |
+| 2 | Disclosures subsection: A–D present in two of the three destinations, not "none". A's text aligned with the committed wording (one interruption, between sessions 2 and 3). C's text adds the per-session attribution (8,656 MiB in session 1; 7.641 GiB in session 3; no session 2 monitor log). | Disclosures subsection |
+| 3 | Session table row 3: "Recovered; not yet preserved" → "Recovered and preserved" in `kv_colab/session3/`, hashes verified. | A, session table |
+| 4 | Formal criterion 8b marked completed, naming the three preserved files. The criterion's requirement text is unchanged. | A, R21 completion criteria (8b) |
+| 5 | G3: P2's pre-implementation stage met locally (not pushed), report stage due in step 3; P1 evidence outstanding. | 0, G3 row |
+| 6 | Header, revision note and change log added for revision 11 and revision 12. | Header; change log |
+| 7 | **Unchanged:** P1's deadlock and criterion text, P3, P4, D1, D5, the audit counts, steps 1–8, references, the gap map, section E, dependencies, decisions, approval gates, publication restrictions and deferred items. | All other sections |
+
+**Revision 12 → 12.1**
+| # | Change | Section |
+|---|---|---|
+| 1 | Session 3 provenance row restated in full, with labelled parts: source (Drive notebook outputs), model restored from Drive with no re-merge, step 7 verification of the accepted `c40899d6…a1a4`, step 8, step 9 (11.37 GiB), and the three preserved files in `kv_colab/session3/`. Status unchanged: "Recovered and preserved". | A, session table |
+| 2 | G3 wording in section E: "while P1 and P2 are outstanding" → "while P1 is outstanding and until step 3 reports R21 with disclosures A–D". | E |
+| 3 | Criterion 8 inventory clarified: the criterion 8 row now lists the 10 preserved monitor and output logs by run, and states separately that session 2's full-run logs are missing. Formal 8a gains an inventory note. 8a's requirement text and criterion 8's status (Incomplete) are unchanged. | A, criterion 8 row; R21 criteria (8a note) |
+| 4 | Run-level evidence: cross-reference added. Run-level evidence is not per-session verification; the per-session checks are in the session table and criterion 4. | A, run-level evidence |
+| 5 | D1 note: the earlier `sft_q4_k_m` selection is recorded as awaiting explicit confirmation; D1 stays pending. | H (D1); Status item 6 |
+| 6 | New section K records the stale design-doc revision note r10 as a separate repository documentation issue, not modified. | K |
+| 7 | Title and revision note updated to 12.1. **Unchanged:** the P1 deadlock (criterion 8 incomplete, no recovery source, no waiver, SQL-6 blocked), P2, P3, P4, D5, all criteria requirements, steps 1–8, gates, dependencies, approval requirements and publication restrictions. | Header; all other sections |
+
+**Revision 12.1 → 12.2**
+| # | Change | Section |
+|---|---|---|
+| 1 | P2 row split into two explicit stages. **Stage 1, pre-implementation:** A–D added and verified in `KV_CACHE.md` and §14.2; met locally in `f24eb06`, not pushed. **Stage 2, step 3:** matching report disclosures verified as part of report acceptance; outstanding. Report completion is not a pre-implementation prerequisite. The staged decision is unchanged. | A, P2 row |
+| 2 | Criterion 8 inventory moved out of the table cell into its own block, with all 21 files grouped by folder. The 10 preserved monitor and output logs are listed by exact filename, grouped by run (two merges, the failed pilot, the session 1 pilot, the session 3 full run). Session 3's full run is identified precisely as `kv-full-20261208T043909Z` (launched 04:39:09 UTC; session start 04:40:04 UTC). Session 2's full-run logs are listed separately as missing, with their filenames marked unavailable. Filenames come from the folder and Drive listings. | A, criterion 8 row and inventory; 8a inventory note |
+| 3 | Title and revision note updated to 12.2. **Unchanged:** criterion 8's requirements (logs for every run), its Incomplete status, P1 unmet, no waiver, SQL-6 blocked, D1 pending, and all other content, decisions, dependencies, gates and approval requirements. | Header; all other sections |
+
+**Revision 12.2 → 12.3**
+| # | Change | Section |
+|---|---|---|
+| 1 | P2 prerequisite wording: "§14.2 completed from the R21 report" → "§14.2 completed and verified **before implementation** from R21's own measurement results (`full_report.json` and `KV_CACHE.md`). This does **not** require the step 3 technical report." The two-stage explanation in the State column is unchanged. | A, P2 row (Prerequisite column) |
+| 2 | Title and revision note updated to 12.3. **Unchanged:** criterion 8, P1, and every other section, decision, dependency, gate and approval requirement. P1 unmet, criterion 8 Incomplete, no waiver, SQL-6 blocked. | Header; all other sections |
+
+**Revision 12.3 → 12.4**
+| # | Change | Section |
+|---|---|---|
+| 1 | **Owner decision (2026-12-08):** former criterion 8 (evidence preserved outside Colab) removed from the active R21 completion criteria. It was incomplete at removal (session 2's monitor and output logs missing and unrecoverable). Not an exception or rewording: the criterion itself is removed. | A, R21 completion criteria; P1 by criterion |
+| 2 | P1 reassessed against criteria 1–7: met. Evidence re-checked from the preserved files on 2026-12-08. | A, P1 row; Status item 1 |
+| 3 | The criterion 8 inventory is kept, retitled "R21 evidence inventory (record only)". The missing session 2 logs stay listed. No file deleted. | A, evidence inventory |
+| 4 | Dependent wording updated: outstanding P1 actions, G3, section E, Status header. | A; 0; E; Status |
+| 5 | **Owner decisions recorded (2026-12-08):** P4 met on your statement that both reviews are done and accepted (tracker not updated); D5 decided: design doc §15 (not yet written). | A, P4 row; H, D5; Status items 4–5 |
+| 6 | **Unchanged:** all 80 records; the session table; disclosures A–D (including session 2's missing logs); criteria 1–7; P2, P3; D1 (pending), all other decisions; steps 1–8; gates; dependencies; approval and publication rules. | All other sections |
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 
