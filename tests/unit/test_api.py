@@ -554,17 +554,17 @@ def _manifest(db_ids: list[str]) -> dict[str, Any]:
 def test_build_services_from_the_real_configs(tmp_path: Path, mini_spider: Path) -> None:
     gguf = tmp_path / "art" / "sql5" / "gguf"
     gguf.mkdir(parents=True)
-    (gguf / "base-q8_0.gguf").write_bytes(b"x" * 10)
-    files = {"base-q8_0.gguf": {"sha256": SHA}}
+    (gguf / "sft-q4_k_m.gguf").write_bytes(b"x" * 10)
+    files = {"sft-q4_k_m.gguf": {"sha256": SHA}}
     (gguf / "manifest.json").write_text(json.dumps({"files": files}), encoding="utf-8")
     man = tmp_path / "manifest.json"
     man.write_text(json.dumps(_manifest(["shop", "zoo"])), encoding="utf-8")
     st = _settings(artifact_root=tmp_path / "art", spider_root=mini_spider, data_manifest=man)
     svc = build_services(st, loader=FakeLoader())
-    assert svc.default_model == "base_q8_0" and sorted(svc.databases) == ["shop", "zoo"]
-    q8 = svc.manager.registry["base_q8_0"]
-    assert q8.available and q8.engine.gguf_sha256 == SHA and q8.size_bytes == 10
-    assert not svc.manager.registry["sft_q4_k_m"].available
+    assert svc.default_model == "sft_q4_k_m" and sorted(svc.databases) == ["shop", "zoo"]
+    q4 = svc.manager.registry["sft_q4_k_m"]
+    assert q4.available and q4.engine.gguf_sha256 == SHA and q4.size_bytes == 10
+    assert not svc.manager.registry["base_q8_0"].available
     assert build_services(st.model_copy(update={"default_model": "sft_q4_k_m"})).default_model == (
         "sft_q4_k_m"
     )
@@ -572,7 +572,7 @@ def test_build_services_from_the_real_configs(tmp_path: Path, mini_spider: Path)
         build_services(st.model_copy(update={"default_model": "nope"}))
     no_root = build_services(st.model_copy(update={"artifact_root": None}))
     with pytest.raises(m.ModelError):
-        no_root.manager._loader(q8)
+        no_root.manager._loader(q4)
 
 
 def test_llamacpp_loader_maps_gates_and_disables_ac_requirement(

@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r15 (2026-12-09):** §15 updated to release plan revision 12.8: decision D1 recorded (API default model `sft_q4_k_m`). No section outside §15 changed.
+
 **Revision r14 (2026-12-09):** §15 updated to release plan revision 12.7: decisions D4 (report format) and D10 (workflow deviation) recorded; SQL-6 step 3 (technical report, `docs/reports/SQL_technical_report.md`) complete. No section outside §15 changed.
 
 **Revision r13 (2026-12-09):** §15 updated to release plan revision 12.6: SQL-6 step 2 (Hugging Face model release) complete. No section outside §15 changed.
@@ -950,7 +952,7 @@ not in CI. Commits: `9455e69` (benchmark tooling + API), `8b89465` (UI), `547bae
 
 ## 15. SQL-6: release plan (adopted 2026-12-08; in progress)
 
-This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.6**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, revision 12.6 records the completion of step 2 on 2026-12-09, and revision 12.7 records decisions D4 and D10 and the completion of step 3 the same day. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
+This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.6**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, revision 12.6 records the completion of step 2 on 2026-12-09, revision 12.7 records decisions D4 and D10 and the completion of step 3 the same day, and revision 12.8 records decision D1. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
 
 **Note:** the notebook's step 7 check still accepts the laptop merge's hash, as it did before. The R21 validation below is what enforces the stricter rule: it accepts records only from the accepted Colab merge and its manifest. The notebook isn't changed by this plan.
 
@@ -1215,7 +1217,7 @@ Every citation is checked against its source (title, authors, year, venue or arX
 ### 15.9 Decisions mapped to gates
 | # | Decision | Gate at | Notes |
 |---|---|---|---|
-| D1 | API default model: which variant `configs/sql5_api.yaml` serves when a request names none (currently `base_q8_0`; Docker serves `sft_q4_k_m`). It affects the API config and the defaults described in the README, `REPRODUCE.md` and screenshots, but no benchmark result, D2 or R21 | **Mandatory before 4a and 5** | **Pending.** An earlier selection of `sft_q4_k_m` was made during review on 2026-12-08. It is not treated as resolving D1 without the owner's explicit confirmation. |
+| D1 | API default model: which variant `configs/sql5_api.yaml` serves when a request names none (currently `base_q8_0`; Docker serves `sft_q4_k_m`). It affects the API config and the defaults described in the README, `REPRODUCE.md` and screenshots, but no benchmark result, D2 or R21 | **Mandatory before 4a and 5** | **Decided (2026-12-09): `sft_q4_k_m`**, confirmed by the owner. `configs/sql5_api.yaml` now defaults to it, matching Docker; the earlier `base_q8_0` default was provisional (2026-12-06). |
 | D2 | Hugging Face artifacts (SFT adapter, merged FP16, GGUF Q8_0 and/or Q4_K_M, GRPO checkpoint-200 or not) | Step 2 | **Decided (2026-12-08):** the SFT LoRA adapter and GGUF Q4_K_M only. Merged FP16, Q8_0 and GRPO checkpoint-200 are not published; GRPO is reported as "ran, not significant". |
 | D3 | Licence for the published derivatives | Step 2, after 2a | **Decided (2026-12-08): CC BY-SA 4.0** for the published derivatives. The base model stays Apache-2.0: its licence and "Copyright 2024 Alibaba Cloud" notice ship unchanged with the derivatives. Spider is credited. |
 | D4 | Report format and location | Step 3 | **Decided (2026-12-09):** one Markdown report at `docs/reports/SQL_technical_report.md`, in the structure and tone of the RAG technical report, with every number taken from `results/` and its source named. |
@@ -1253,7 +1255,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **comp
 3. **P3:** met (`3f3d8a3`; CI run `48029063415`, all 6 jobs).
 4. **P4, reviews: met** on the owner's statement (2026-12-08) that both are done and accepted. Tracker not updated.
 5. **D5: decided** (2026-12-08): this section (§15).
-6. **D1 (pending):** the API default model, currently `base_q8_0`; Docker separately serves `sft_q4_k_m`. Required before steps 4a and 5 only. The earlier `sft_q4_k_m` selection awaits the owner's explicit confirmation.
+6. **D1: decided** (2026-12-09): the API default model is `sft_q4_k_m`, the same model Docker serves (`configs/sql5_api.yaml`).
 7. **D2: decided** (2026-12-08): SFT LoRA adapter and GGUF Q4_K_M only; GRPO not published.
 8. **D3: decided** (2026-12-08): CC BY-SA 4.0 for the published derivatives; the base model's Apache-2.0 licence and notice are kept.
 9. **Hugging Face repo (step 2d):** `Manish1806/spider-text-to-sql` (https://huggingface.co/Manish1806/spider-text-to-sql), **private**; upload commit `158d78f9403536da9bf2bb75d79768881c9568c4`; all seven approved files verified on the Hub against the local manifest.
@@ -1276,6 +1278,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **comp
 - **Revision 12.5** (made in §15) records owner decisions D2 and D3 and the start of SQL-6 step 2.
 - **Revision 12.6** (made in §15) records the completion of SQL-6 step 2.
 - **Revision 12.7** (made in §15) records owner decisions D4 and D10 and the completion of SQL-6 step 3.
+- **Revision 12.8** (made in §15) records owner decision D1.
 
 **Adoption into §15 (2026-12-08):** the text of revision 12.4 was moved here with editorial changes only, and no change to any criterion, status, decision, gate or dependency: section labels renumbered 15.1–15.14; second-person wording changed to "the owner"; P2 and Status item 2 updated to record that `f24eb06` was pushed (CI run `48074572709` passed); D5 and the intro point to this section; the design-doc revision-note issue (former K) marked resolved by revision note r11; the draft-only intro line removed; D1's note dates the earlier `sft_q4_k_m` selection (2026-12-08) instead of saying "this session"; and the removed criterion 8 text is embedded below, so this section does not depend on any draft outside the repository.
 
@@ -1392,6 +1395,12 @@ The change logs below are carried over word for word from the drafts. Their "Sec
 | 3 | P2's report stage recorded as met: disclosures A–D now present in all three destinations. | §15.2 disclosures; §15.13 item 2 |
 | 4 | §15.6 current GAP status: G10 and G3 closed by step 3; step 3's parts of G1 and G2 (R25) done. | §15.6 |
 | 5 | **Unchanged:** all criteria, P1, P3, P4, D1 (pending), D5–D9, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
+
+**Revision 12.7 → 12.8** (made in §15, 2026-12-09)
+| # | Change | Section |
+|---|---|---|
+| 1 | D1 recorded as decided by the owner: `sft_q4_k_m`. The API config's default changed to match (its test updated); D1 no longer blocks steps 4a and 5. | §15.9 (D1); §15.13 item 6 |
+| 2 | **Unchanged:** all criteria, P1–P4, D2–D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 
