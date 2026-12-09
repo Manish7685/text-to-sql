@@ -1,122 +1,226 @@
 # Text-to-SQL with verifiable rewards
 
-Fine-tuning a small code model (Qwen2.5-Coder-1.5B-Instruct) for Text-to-SQL on Spider with
-QLoRA SFT and then GRPO using an execution-based reward (DPO on execution-ranked pairs if GRPO is
-infeasible on a free T4, labelled as such), served as a quantized GGUF model behind a read-only
-SQLite executor.
+[![CI](https://github.com/Manish7685/text-to-sql/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Manish7685/text-to-sql/actions/workflows/ci.yml)
 
-**Status: SQL-1 (design, scaffold, GRPO feasibility spike) done. SQL-2 (Spider data, evaluation
-harness, baselines, error analysis) done. SQL-3 (QLoRA SFT) done.
-SQL-4 (GRPO, reward-hacking audit, schema-linking ablation) done, pending the end-of-milestone review.**
+> **Status (2026-12-09): SQL-1 to SQL-5 complete; SQL-6 (release) in progress.** A 1.5B code model
+> (Qwen2.5-Coder-1.5B-Instruct) fine-tuned on Spider with QLoRA SFT, then GRPO with an execution
+> reward; evaluated on one harness with paired statistics; quantized to GGUF and served on CPU by a
+> FastAPI backend with a read-only SQL executor, a React UI and Docker. **Local only: there is no
+> public demo.** The released model (SFT adapter + GGUF Q4_K_M) is on Hugging Face as
+> `Manish1806/spider-text-to-sql`, private until the release. Full write-up:
+> [`docs/reports/SQL_technical_report.md`](docs/reports/SQL_technical_report.md). Design and
+> decisions: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md).
 
-Design: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md) (§11 = SQL-2, §12 = SQL-3, §13 = SQL-4).
+## 1. Problem statement
 
-## SQL-4: GRPO with an execution reward, and the schema-linking ablation
+Text-to-SQL turns an English question and a database schema into a query that returns the answer.
+Small open models are cheap and run locally, but they often reference columns that do not exist or
+join the wrong table, and a wrong query that runs returns plausible rows. Running model-written SQL
+also needs a guarantee that it cannot change the database.
 
-GRPO (group size 4, KL to the SFT model, 300 steps on 416 train prompts where SFT's samples disagreed)
-with a composite execution reward guarded against known hacks; 29 min on a free T4. Test, full split:
+## 2. Research question
 
-| System | EX (95% CI) | EM |
-|---|---|---|
-| Base, 0-shot | 63.5 (54.9–72.6) | 36.2 |
-| SFT | 74.1 (65.9–83.2) | 68.8 |
-| GRPO on SFT (checkpoint-200, chosen on val) | 74.6 (66.5–83.4) | 69.3 |
+> How much do execution-based rewards (GRPO) improve a ≤3B model over SFT alone on cross-database
+> Text-to-SQL, and what does it cost in latency, memory and reliability?
 
-- **GRPO vs SFT: +0.5 points, paired 95% CI −0.2 to 1.2, not significant.** No improvement is claimed.
-  Reading the 43 questions where they differ: GRPO fixed join keys and aggregates but learned to add
-  unneeded joins and `EXCEPT` rewrites, which broke about as many.
-- Reward-hacking audit: no blockable hack grew during training; 5 of 33 "different tables, same result"
-  prompts were wrong SQL rewarded by luck, the known limit of an execution reward.
-- Schema-linking ablation: an oracle column list adds +11.3 EX to base and about +5 to SFT/GRPO (upper
-  bounds); three sample rows per table, usable in practice, add +2.1 (SFT) and +2.9 (GRPO).
+An improvement is claimed only where the paired 95% confidence interval excludes 0 (rule fixed
+before the runs; design §12.5, §13.4).
 
-Details: [`comparison.md`](results/sql4/comparison.md), [`ablation.md`](results/sql4/ablation.md),
-[`hacking_audit.md`](results/sql4/hacking_audit.md), [`val_selection.md`](results/sql4/val_selection.md),
-[`error_analysis.md`](results/sql4/error_analysis.md), design §13.6.
+## 3. Motivation
 
-## SQL-3: QLoRA supervised fine-tuning
+Execution-based rewards are attractive for SQL because a query's result can be checked automatically,
+without a learned reward model. Whether that adds anything on top of supervised fine-tuning for a
+small model, under a free GPU budget, is the question this project measures, together with what it
+costs to serve the result on a laptop CPU.
 
-Qwen2.5-Coder-1.5B, 4-bit QLoRA (r=16) on 6,514 Spider train questions, 816 steps on a free Colab T4
-(peak reserved memory 1.99 GiB). The checkpoint was chosen on held-out databases (val) by a rule
-fixed before training, and test was run once. Spider dev, full split (n = 1,034), same metrics as below:
+## 4. Key contributions
 
-| System | EX (95% CI) | EM |
-|---|---|---|
-| Base, 0-shot | 63.5 (54.9–72.6) | 36.2 |
-| Base, 3-shot | 64.9 (57.0–73.4) | 50.9 |
-| **SFT (0-shot)** | **74.1** (65.9–83.2) | **68.8** |
+- **One evaluation harness** for every system: the same prompt, greedy decoding, seed and splits;
+  official Spider EX and EM; database-clustered bootstrap CIs, paired tests and Holm correction;
+  an 18-label error taxonomy validated by hand (including a blind round).
+- **QLoRA SFT** on a free Colab T4: **+10.5 EX** over the base model (significant).
+- **GRPO with a composite execution reward** and hacking guards, run from the SFT checkpoint:
+  +0.5 EX over SFT, **not significant**, with a reward-hacking audit over 2,400 rollouts.
+- **A schema-linking ablation** (oracle tables, oracle columns, sample rows) showing linking is still
+  the main bottleneck.
+- **CPU serving cost:** six GGUF variants benchmarked on all 1,034 test questions, plus a KV-cache
+  on/off measurement.
+- **A served system:** FastAPI (read-only executor with an engine-level authorizer), React UI, Docker,
+  and CI on every push.
 
-- SFT vs base 0-shot: **+10.5** EX points (paired 95% CI 6.9 to 14.7), significant after Holm.
-- Schema-linking failures fell from 312 to 191 questions; wrong-literal failures did not (75 → 85), and
-  extra-hard questions barely changed (72 → 76 of 166).
-- On the 200-question subset SFT scores 76.0, below Groq (82.0) and the mixed Gemini pool (82.5). Those
-  gaps are not significant at n = 200, which does not show the systems are equal.
-- One training seed. The interrupt-and-resume test passed (killed at step 350, resumed from 306).
+## 5. Architecture
 
-Details: [`comparison.md`](results/sql3/comparison.md), [`val_selection.md`](results/sql3/val_selection.md),
-[`error_analysis.md`](results/sql3/error_analysis.md), [`resume_check.json`](results/sql3/resume_check.json).
-
-## SQL-2 baselines (untrained models)
-
-Spider dev is the test split. Scoring uses the official Spider evaluator (vendored), with
-`value_placeholder` on.
-
-- **EX** (`ex_single_db`) is execution match on the original Spider databases. It is **not** official
-  Test Suite Accuracy.
-- **EM** is official exact-set match.
-- CIs are 95% bootstrap intervals clustered by database.
-
-| System | Questions | EX (95% CI) | EM |
-|---|---|---|---|
-| Qwen2.5-Coder-1.5B-Instruct, 0-shot | 1,034 (full dev) | 63.5 (54.9–72.6) | 36.2 |
-| Qwen2.5-Coder-1.5B-Instruct, 3-shot | 1,034 (full dev) | 64.9 (57.0–73.4) | 50.9 |
-| Qwen2.5-Coder-1.5B-Instruct, 0-shot | 200-question subset | 67.0 (55.5–79.3) | 42.0 |
-| Qwen2.5-Coder-1.5B-Instruct, 3-shot | 200-question subset | 63.5 (51.2–77.0) | 52.5 |
-| `qwen/qwen3.8-27b` via Groq (free), 3-shot | 200-question subset | 82.0 (75.7–89.1) | 68.0 |
-| Gemini free tier, 3-shot, **mixed pool**¹ | 200-question subset | 82.5 (75.9–89.5) | 78.0 |
-
-¹ Answered by `gemini-3.1-flash-lite` (178) and `gemini-3.5-flash-lite` (20). Two questions were
-never attempted and are scored as wrong.
-
-The free API models ran on a seeded, difficulty-stratified 200-question subset of Spider dev,
-because of free-tier quotas. Subset numbers are not full-benchmark numbers.
-
-**What the comparisons show:**
-- 3-shot vs 0-shot on the full split: +1.4 EX, not significant (McNemar p = 0.34).
-- Both API models vs either Qwen-1.5B run: +15 to +19 EX, significant after Holm correction.
-- Groq vs the Gemini pool: +0.5, not significant.
-
-**Error analysis.** Every failure gets one or more of 18 rule-based labels, and the rules were
-checked by hand, including a blind round.
-- **The 1.5B model's main weakness is schema linking.** About 30% of all test questions fail on
-  wrong tables or columns. 95% of its execution errors are "no such column".
-- **The API models never reference a non-existent column.** Their failures are mostly wrong
-  literal values, column choice and set-operation logic.
-
-Details:
-- [`results/sql2/comparison.md`](results/sql2/comparison.md): every metric, per-difficulty EX and
-  paired tests.
-- [`results/sql2/error_analysis.md`](results/sql2/error_analysis.md): labels, definitions and examples.
-- [`results/sql2/error_analysis_review.md`](results/sql2/error_analysis_review.md): how the labels
-  were validated.
-- [`docs/sql2_free_api_providers.md`](docs/sql2_free_api_providers.md): free-tier limits and terms.
-
-Raw predictions are kept on Google Drive and are not committed.
-
-## Quick start (local, CPU)
-
-```bash
-python -m uv sync --locked
-python -m uv run pytest
+```mermaid
+flowchart LR
+    subgraph Offline["Offline: Colab T4, checkpoints on Drive"]
+        D["Spider (pinned zip)"] --> P["prompt builder<br/>schema serializer"]
+        P --> B["baselines"]
+        P --> S["SFT (QLoRA)"] --> G["GRPO"]
+        B & S & G --> H["one eval harness<br/>EX, EM, errors"]
+        S --> M["merge LoRA"] --> Q["GGUF F16 / Q8_0 / Q4_K_M"]
+    end
+    subgraph Online["Online: laptop or Docker, CPU"]
+        UI["React UI"] --> API["FastAPI /v1"] --> LLM["llama-cpp-python"]
+        API --> EX["read-only SQLite executor"]
+    end
+    Q --> LLM
 ```
 
-Generation and training run in Google Colab: see [`notebooks/`](notebooks/). Scoring runs locally:
-`python -m text2sql.eval evaluate | compare | errors` (commands in [`CLAUDE.md`](CLAUDE.md)).
+One Python package, `text2sql` (`src/` layout), holds what both halves share: schema serializer,
+prompt builder, SQL extraction, executor, metrics and reward. The Colab notebooks install it from a
+built wheel, so training and evaluation use the same code. Every stage writes under its
+configuration hash and skips itself when finished, so a completed run is never retrained.
 
-## Run the UI (SQL-5, local demo)
+| Folder | Contents |
+|---|---|
+| `src/text2sql/` | `data`, `eval` (harness, metrics, statistics, taxonomy), `generate`, `train` (SFT, GRPO, reward), `bench` (GGUF), `api`, `sql` (read-only executor), `spike` |
+| `configs/` | one YAML per stage, validated by Pydantic |
+| `notebooks/` | Colab notebooks for the spike, baselines, SFT and GRPO |
+| `results/` | aggregate results and plots per milestone (`sql2` … `sql5`) |
+| `web/` | React UI |
+| `docker/`, `compose.yaml` | API and UI images, local stack |
+| `docs/` | design document, technical report |
 
-The React UI in [`web/`](web/) talks to the FastAPI service, which serves the SQL-5 GGUF models on
-the CPU (one model in memory at a time) and runs SQL read-only on the Spider test databases.
+## 6. Technology stack
+
+- **Model and training:** Qwen2.5-Coder-1.5B-Instruct, PyTorch, Transformers, PEFT (QLoRA), TRL and
+  Unsloth (GRPO), bitsandbytes; Google Colab free T4.
+- **Evaluation:** official Spider evaluator (vendored), sqlglot; bootstrap and McNemar statistics in plain Python (`eval/stats.py`).
+- **Serving:** llama.cpp (GGUF conversion and quantization), llama-cpp-python, FastAPI, Pydantic,
+  SQLite (read-only).
+- **Frontend:** React, TypeScript, Vite, Tailwind, Vitest, Playwright.
+- **Tooling:** uv (Python 3.12), ruff, mypy (strict), pytest, pre-commit, gitleaks, Docker Compose,
+  GitHub Actions.
+
+## 7. Installation
+
+```bash
+git clone https://github.com/Manish7685/text-to-sql.git && cd text-to-sql
+python -m uv sync --locked                       # Python 3.12 environment
+python -m uv run pytest                          # 411 tests
+python -m uv sync --locked --group sql5-cpu      # adds llama-cpp-python for local serving
+```
+
+Windows note: `uv` is called as `python -m uv`. Every command for every stage is listed in
+[`CLAUDE.md`](CLAUDE.md).
+
+## 8. Dataset instructions
+
+Spider 1.0 (CC BY-SA 4.0) is downloaded by script, checked against a pinned SHA-256 and never
+committed. `data/manifest.json` records every question ID per split and every database hash.
+
+1. Download the official Spider 1.0 zip from the Google Drive link on
+   <https://yale-lily.github.io/spider> and save it as `data/raw/spider_data.zip` (206 MB; its SHA-256
+   is pinned as `zip_sha256` in `configs/data.yaml`). `python -m text2sql.data download` does this
+   automatically but needs `gdown`, which only the Colab install has.
+2. `python -m uv run python -m text2sql.data extract --config configs/data.yaml --raw data/raw --work data/raw`
+   checks the hash and extracts to `data/raw/spider_data`.
+
+| Split | Source | Questions | Databases |
+|---|---|---:|---:|
+| train | `train_spider`, minus the validation databases and 3 broken gold queries | 6,514 | 133 |
+| val | 7 held-out train databases | 483 | 7 |
+| test | Spider dev | 1,034 | 20 |
+
+Whole databases are held out, so no schema crosses a split.
+
+## 9. Training instructions
+
+Training runs on a free Colab T4; checkpoints are saved to Google Drive and every stage resumes after
+a disconnect.
+
+1. Build the wheel locally (`python -m uv build`) and upload it with the configs and
+   `data/manifest.json` to `MyDrive/text2sql/install/`.
+2. **SFT:** [`notebooks/sql3_sft.ipynb`](notebooks/sql3_sft.ipynb) (`text2sql.train.sft prepare|train`,
+   config `configs/sql3_sft.yaml`): 4-bit QLoRA, r 16, 2 epochs (816 steps), about 69 min.
+3. **GRPO:** [`notebooks/sql4_grpo.ipynb`](notebooks/sql4_grpo.ipynb) (`text2sql.train.grpo
+   merge|rollout|train`, config `configs/sql4_grpo.yaml`): 300 steps, group size 4, about 29 min.
+4. **GGUF (laptop CPU):** `text2sql.bench build --step merge|convert|quantize`
+   (config `configs/sql5_bench.yaml`).
+
+The prepared stage of every run is identified by its configuration hash; the exact commands are in
+[`CLAUDE.md`](CLAUDE.md), and each milestone's protocol, fixed before its runs, is in design §11–§14.
+
+## 10. Evaluation methodology
+
+- **EX** (`ex_single_db`): the official Spider execution match on each question's original database.
+  It is not Test Suite accuracy and is an upper bound on it.
+- **EM:** official exact-set match.
+- Every rate divides by all questions; failed generations count as wrong.
+- **Statistics:** 95% bootstrap CIs (10,000 resamples) clustered by database; paired cluster
+  bootstrap CIs, exact McNemar tests and Holm correction for comparisons.
+- **Checkpoint selection** on the validation databases by a rule fixed before training; the test
+  split was run once per system.
+- **Error analysis:** 18 rule-based, multi-label categories, checked by hand in four rounds, the last
+  blind.
+
+## 11. Actual results
+
+All numbers are on the full test split (Spider dev, 1,034 questions) unless stated.
+
+| System | EX (95% CI) | EM | Source |
+|---|---|---:|---|
+| Base, 0-shot | 63.5 (54.9–72.6) | 36.2 | [`results/sql2`](results/sql2/comparison.md) |
+| Base, 3-shot | 64.9 (57.0–73.4) | 50.9 | [`results/sql2`](results/sql2/comparison.md) |
+| **SFT** (checkpoint 816) | **74.1** (65.9–83.2) | 68.8 | [`results/sql3`](results/sql3/comparison.md) |
+| GRPO on SFT (checkpoint 200) | 74.6 (66.5–83.4) | 69.3 | [`results/sql4`](results/sql4/comparison.md) |
+
+- **SFT vs base 0-shot: +10.5 EX** (paired 95% CI 6.9 to 14.7), significant after Holm.
+- **GRPO vs SFT: +0.5 EX** (CI −0.2 to 1.2, McNemar p = 0.54), **not significant**; no improvement is
+  claimed. It fixed some join keys and aggregates but learned unneeded joins and `EXCEPT` rewrites.
+- **Schema linking** is the main failure: 312 of 377 base failures, 191 of 268 SFT failures. An oracle
+  column list adds +4.7 (SFT) and +5.0 (GRPO) EX (upper bounds); three sample rows per table add
+  +2.1 and +2.9 ([`ablation.md`](results/sql4/ablation.md)).
+- **Reward-hacking audit:** no blockable hack grew; 5 of 33 "different tables, same result" prompts
+  were wrong SQL rewarded by luck ([`hacking_audit.md`](results/sql4/hacking_audit.md)).
+- **External references** (200-question subset, 3-shot): Groq `qwen/qwen3.8-27b` 82.0, Gemini free
+  tier (mixed models) 82.5, against SFT 76.0 on the same subset; not significant at n = 200.
+
+**Serving on CPU** (laptop, Intel Core Ultra 5 125H, no GPU; [`results/sql5/benchmark.md`](results/sql5/benchmark.md)):
+
+| Model | EX | Median latency | Peak memory |
+|---|---:|---:|---:|
+| SFT F16 | 74.0 | 9.96 s | 3.49 GiB |
+| SFT Q8_0 | 73.9 | 8.84 s | 2.18 GiB |
+| **SFT Q4_K_M** (default) | **72.0** | **5.30 s** | **2.14 GiB** |
+| Base Q8_0 | 63.1 | 9.82 s | 2.18 GiB |
+
+- No quantization step is significant after Holm (SFT Q4_K_M −1.9 EX vs F16).
+- **KV cache:** turning it off makes generation a median **13.0× slower** with identical outputs (40
+  questions, Colab CPU; [`KV_CACHE.md`](results/sql5/KV_CACHE.md), with its disclosures).
+
+Raw predictions are kept on Google Drive, not committed; `results/` holds the aggregates and plots.
+
+## 12. Frontend screenshots
+
+The UI ([`web/`](web/)) has a query view (question, database and schema, generated SQL, read-only
+result table), a model comparison view and a metrics page. Current screenshots at desktop, tablet and
+phone widths are added in SQL-6 step 4d.
+
+## 13. Demo
+
+**No public demo.** Deployment is local only (roadmap R56 fallback): run it with the commands in §15.
+
+## 14. API documentation
+
+FastAPI serves interactive OpenAPI docs at `http://localhost:8000/docs` while the API runs.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /v1/health` | Liveness |
+| `GET /v1/ready` | 200 when the default model file and databases are present; 503 with reasons otherwise |
+| `GET /v1/models` | Servable models, each with its GGUF hash and benchmark status |
+| `GET /v1/databases` | Spider test databases |
+| `GET /v1/databases/{db_id}/schema` | One database's schema |
+| `POST /v1/generate` | Question + database (+ optional model) → SQL |
+| `POST /v1/execute` | Runs SQL read-only (5 s timeout, 1,000-row cap); writes and multiple statements are rejected |
+
+The default model is `sft_q4_k_m` (decision D1; override with `T2S_DEFAULT_MODEL`). One model is held
+in memory at a time, behind a free-RAM check.
+
+## 15. Deployment instructions
+
+### Local (API + UI)
 
 ```bash
 # 1. API (needs the GGUF artifact root; a model loads on the first question)
@@ -126,29 +230,21 @@ cd web && npm ci && npm run dev
 ```
 
 The API only accepts browser requests from `http://localhost:5173` and `http://127.0.0.1:5173`, so
-the dev server refuses to start on any other port. The Metrics page reads the GGUF benchmark from
-the API and the Hugging Face reference results from `results/sql3` and `results/sql4` (bundled at
-build time). Tests: `npm test`, `npm run coverage`, `npm run lint`, `npm run typecheck`; the live
-end-to-end test against the real API and model is opt-in (`T2S_E2E_LIVE=1 npm run e2e:live`).
+the dev server refuses to start on any other port. UI tests: `npm test`, `npm run coverage`,
+`npm run lint`, `npm run typecheck`; the live end-to-end test against the real API and model is
+opt-in (`T2S_E2E_LIVE=1 npm run e2e:live`).
 
-## Run with Docker (SQL-5, local demo)
+### Docker
 
-[`compose.yaml`](compose.yaml) runs the same demo in two containers: the API (FastAPI + llama.cpp,
-CPU only) and the UI (static files served by nginx). Both ports bind to `127.0.0.1` only.
+[`compose.yaml`](compose.yaml) runs the API (FastAPI + llama.cpp, CPU only) and the UI (static files
+served by nginx). Both ports bind to `127.0.0.1` only.
 
 **Prerequisites**
 - Docker Desktop (WSL 2) on an x86-64 CPU with AVX2; about 5 GiB of free RAM before Docker starts
   (the WSL VM is capped at 4 GB here, and a model needs 2.5 GiB of it).
-- The Spider data in `data/raw/spider_data` (`tables.json` is required at startup):
-  1. Download the official Spider 1.0 zip from the Google Drive link on
-     <https://yale-lily.github.io/spider> and save it as `data/raw/spider_data.zip` (206 MB; its
-     SHA-256 is pinned as `zip_sha256` in `configs/data.yaml`). The `text2sql.data download` command
-     does this step automatically but needs `gdown`, which only the Colab install has.
-  2. `python -m uv run python -m text2sql.data extract --config configs/data.yaml --raw data/raw --work data/raw`
-     checks the zip's hash and extracts it to `data/raw/spider_data`.
-- The SQL-5 artifact root (GGUF files + `manifest.json`, the tokenizer, the benchmark runs), built
-  with `python -m text2sql.bench build` (see [`CLAUDE.md`](CLAUDE.md)). The models are not
-  published yet (SQL-6).
+- The Spider data in `data/raw/spider_data` (§8; `tables.json` is required at startup).
+- The artifact root (GGUF files + `manifest.json`, the tokenizer, the benchmark runs), built with
+  `python -m text2sql.bench build` (see [`CLAUDE.md`](CLAUDE.md)).
 
 **Start, check, stop**
 ```bash
@@ -164,18 +260,52 @@ runtime dependencies. Model files (GGUF, tokenizer, benchmark runs) and Spider d
 read-only from the host at startup, never copied into an image. No `.env` value is passed to a
 container.
 
-**Endpoints:** `/v1/health` (liveness), `/v1/ready` (503 with reasons if the model file or databases
-are missing), `/v1/databases`, `/v1/models` (benchmark results for the mounted runs), `/v1/generate`,
-`/v1/execute`.
-
-**Limitations**
-- Local only: there is no public deployment (R56 fallback). It runs on the CPU with GGUF, with no
-  GPU and no cloud cost (R57); one model is held in memory at a time.
+**Docker notes**
 - The first build compiles llama.cpp: 10+ minutes for the API image (measured here: 10.4 min, of
   which 4.7 min was the compile), plus about 3.5 min for the UI image. Later builds use the cache.
 - F16 models cannot load under the 4 GB WSL cap (the API returns a clear error). Only the
   `sft_q4_k_m` benchmark runs are mounted, so the other models show no benchmark data.
 - The first question loads the model through Windows file sharing (hash check + load), so it is
-  slower than later ones. Model inference inside Docker has not been timed yet.
+  slower than later ones. Model inference inside Docker has not been timed.
 
-The full README (19-point template), results and model card come at SQL-6.
+## 16. Limitations
+
+- **One training seed per method;** CIs cover question and database sampling, not training variance.
+- **One GRPO configuration** with 416 prompts carrying any learning signal; it tests this budget, not
+  GRPO in general.
+- **EX is `ex_single_db`, not Test Suite accuracy;** it can accept SQL that is right by coincidence.
+- **The ablation's table and column prompts are oracles** built from gold SQL, not systems.
+- **External references** ran on a 200-question subset; the Gemini row mixes two models.
+- **The KV-cache measurement** ran on a different machine (Colab CPU) with oversubscribed threads, and
+  one session's logs are missing (disclosed in [`KV_CACHE.md`](results/sql5/KV_CACHE.md)).
+- **Spider-style SQLite only;** other schemas, dialects and languages are untested. The executor, not
+  the model, decides whether SQL is safe to run.
+- **Local only:** no public deployment, CPU inference, one model in memory at a time.
+- **Process:** solo work committed directly to `main` with CI on every push, no pull requests
+  (documented deviation, D10). The frontend's tests run locally, not in CI.
+
+## 17. Future improvements
+
+- A learned schema linker, or retrieval of cell values for literals.
+- Test Suite accuracy as the primary metric.
+- Several training seeds per method.
+- A larger GRPO budget with more learning signal per prompt.
+
+## 18. References
+
+- Yu, T., et al. (2018). Spider: A large-scale human-labeled dataset for complex and cross-domain
+  semantic parsing and text-to-SQL task. EMNLP 2018. arXiv:1809.08887.
+- Li, J., et al. (2023). Can LLM already serve as a database interface? A BIg Bench for large-scale
+  database grounded text-to-SQLs. NeurIPS 2023. arXiv:2305.03111.
+- Dettmers, T., et al. (2023). QLoRA: Efficient finetuning of quantized LLMs. NeurIPS 2023.
+  arXiv:2305.14314.
+- Shao, Z., et al. (2024). DeepSeekMath: Pushing the limits of mathematical reasoning in open language
+  models (introduces GRPO). arXiv:2402.03300.
+- Rafailov, R., et al. (2023). Direct preference optimization: Your language model is secretly a
+  reward model. NeurIPS 2023. arXiv:2305.18290.
+- Hui, B., et al. (2024). Qwen2.5-Coder technical report. arXiv:2409.12186.
+
+## License
+
+Code: [MIT](LICENSE). Third-party components and data: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+The released model files are CC BY-SA 4.0; the base model stays Apache-2.0.
