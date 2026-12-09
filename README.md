@@ -194,8 +194,28 @@ Raw predictions are kept on Google Drive, not committed; `results/` holds the ag
 ## 12. Frontend screenshots
 
 The UI ([`web/`](web/)) has a query view (question, database and schema, generated SQL, read-only
-result table), a model comparison view and a metrics page. Current screenshots at desktop, tablet and
-phone widths are added in SQL-6 step 4d.
+result table), a model comparison view and a metrics page. Screenshots taken on 2026-12-09 against the
+real API, the default `sft_q4_k_m` GGUF and the Spider `concert_singer` database. The question
+"Which countries have more than one singer?" produced
+`SELECT country FROM singer GROUP BY country HAVING count(*) > 1`, which returned France. Every page
+fits its width with no horizontal page scroll; a long SQL line scrolls inside its own box.
+
+**Query view, desktop (1400 px):** schema, generated SQL, server timing and the read-only result.
+
+![Query view at desktop width](docs/screenshots/query-desktop.png)
+
+**Metrics page, desktop (1400 px):** the GGUF benchmark read live from the API, the Hugging Face
+reference results and the paired comparisons.
+
+![Metrics page at desktop width](docs/screenshots/metrics-desktop.png)
+
+All nine screenshots:
+
+| Page | Desktop (1400 px) | Tablet (768 px) | Phone (390 px) |
+|---|---|---|---|
+| Query | [query-desktop](docs/screenshots/query-desktop.png) | [query-tablet](docs/screenshots/query-tablet.png) | [query-phone](docs/screenshots/query-phone.png) |
+| Compare models | [compare-desktop](docs/screenshots/compare-desktop.png) | [compare-tablet](docs/screenshots/compare-tablet.png) | [compare-phone](docs/screenshots/compare-phone.png) |
+| Metrics | [metrics-desktop](docs/screenshots/metrics-desktop.png) | [metrics-tablet](docs/screenshots/metrics-tablet.png) | [metrics-phone](docs/screenshots/metrics-phone.png) |
 
 ## 13. Demo
 
