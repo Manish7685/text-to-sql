@@ -97,7 +97,7 @@ configuration hash and skips itself when finished, so a completed run is never r
 ```bash
 git clone https://github.com/Manish7685/text-to-sql.git && cd text-to-sql
 python -m uv sync --locked                       # Python 3.12 environment
-python -m uv run pytest                          # 411 tests
+python -m uv run pytest                          # 412 tests
 python -m uv sync --locked --group sql5-cpu      # adds llama-cpp-python for local serving
 ```
 
@@ -203,7 +203,10 @@ phone widths are added in SQL-6 step 4d.
 
 ## 14. API documentation
 
-FastAPI serves interactive OpenAPI docs at `http://localhost:8000/docs` while the API runs.
+The OpenAPI 3.1 spec is published at [`docs/openapi.json`](docs/openapi.json), exported from the app
+itself; a test fails if it drifts from the code (regenerate with
+`T2S_WRITE_OPENAPI=1 python -m uv run pytest -k openapi`). While the API runs, FastAPI also serves
+interactive docs at `http://localhost:8000/docs`.
 
 | Endpoint | Purpose |
 |---|---|

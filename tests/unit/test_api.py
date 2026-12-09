@@ -467,6 +467,18 @@ def test_cors_allows_only_the_vite_origin(setup: dict[str, Any]) -> None:
     assert "access-control-allow-origin" not in bad.headers
 
 
+OPENAPI_DOC = Path(__file__).resolve().parents[2] / "docs" / "openapi.json"
+
+
+def test_published_openapi_doc_matches_the_app(setup: dict[str, Any]) -> None:
+    """docs/openapi.json is the app's own schema. Regenerate with T2S_WRITE_OPENAPI=1."""
+    spec = create_app(_settings(), setup["services"]).openapi()
+    text = json.dumps(spec, indent=2, ensure_ascii=False) + "\n"
+    if os.environ.get("T2S_WRITE_OPENAPI") == "1":
+        OPENAPI_DOC.write_text(text, encoding="utf-8", newline="\n")
+    assert OPENAPI_DOC.read_text(encoding="utf-8") == text, "run with T2S_WRITE_OPENAPI=1"
+
+
 def test_logs_have_ids_and_no_payload_by_default(
     setup: dict[str, Any], caplog: pytest.LogCaptureFixture
 ) -> None:
