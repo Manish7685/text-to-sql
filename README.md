@@ -102,7 +102,8 @@ python -m uv sync --locked --group sql5-cpu      # adds llama-cpp-python for loc
 ```
 
 Windows note: `uv` is called as `python -m uv`. Every command for every stage is listed in
-[`CLAUDE.md`](CLAUDE.md).
+[`CLAUDE.md`](CLAUDE.md). **To run the released model from a clean clone**, follow
+[`REPRODUCE.md`](REPRODUCE.md) (tested end to end on 2026-12-09).
 
 ## 8. Dataset instructions
 

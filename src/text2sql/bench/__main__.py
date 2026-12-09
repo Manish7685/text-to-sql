@@ -10,6 +10,7 @@
         --out ROOT [--limit N]
     python -m text2sql.bench report --runs RUN... [--reference base=RUN --reference sft=RUN] \
         [--kv KV_DIR] --out results/sql5
+    python -m text2sql.bench fetch  --out ROOT [--repo Manish1806/spider-text-to-sql]
 
 ``ROOT`` is the artifact root outside the repository (``C:/Users/<you>/text2sql-artifacts``).
 GGUF benchmark runs themselves use ``python -m text2sql.generate run --config
@@ -135,9 +136,22 @@ def _references(values: list[str]) -> dict[str, Path]:
     return refs
 
 
+def cmd_fetch(api_config: Path, root: Path, repo: str | None) -> dict[str, str]:
+    """Fetch the API's default model (D1) from the release into ``root`` (SQL-6 step 5)."""
+    from text2sql.api.models import ApiConfig
+    from text2sql.bench.fetch import RELEASE_REPO, fetch_release
+    from text2sql.config import LlamaCppEngine
+
+    api = load_config(api_config, ApiConfig)
+    engine = load_config(Path(api.gen_config), BaselinesConfig).get(api.default_model).engine
+    if not isinstance(engine, LlamaCppEngine):
+        raise SystemExit(f"{api.default_model} is not a GGUF model")
+    return fetch_release(root, engine, repo=repo or RELEASE_REPO)
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="text2sql.bench")
-    p.add_argument("command", choices=["ram", "build", "verify", "kv", "report"])
+    p.add_argument("command", choices=["ram", "build", "verify", "kv", "report", "fetch"])
     p.add_argument("--config", type=Path, help="configs/sql5_bench.yaml")
     p.add_argument("--out", type=Path, help="artifact root (build, kv) or results dir (report)")
     p.add_argument("--step", choices=["merge", "convert", "quantize"])
@@ -151,6 +165,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--runs", type=Path, nargs="*", default=[])
     p.add_argument("--reference", action="append", default=[], help="base=RUN or sft=RUN")
     p.add_argument("--kv", type=Path, help="report: KV-cache stage folder")
+    p.add_argument("--repo", help="fetch: release repository (default: the SQL-6 release)")
+    p.add_argument("--api-config", type=Path, default=Path("configs/sql5_api.yaml"))
     a = p.parse_args(argv)
     if a.command == "ram":
         cmd_ram()
@@ -162,6 +178,11 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps(result, indent=2), flush=True)
         if any(v != "ok" for v in result.values()):
             raise SystemExit(1)
+        return
+    if a.command == "fetch":
+        if a.out is None:
+            p.error("fetch needs --out")
+        print(json.dumps(cmd_fetch(a.api_config, a.out, a.repo), indent=2), flush=True)
         return
     if a.command == "report":
         if a.out is None:
