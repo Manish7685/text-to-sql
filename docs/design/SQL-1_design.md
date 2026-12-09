@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r16 (2026-12-09):** §15 updated to release plan revision 12.9: decisions D6 (screenshots) and D7 (OpenAPI spec) recorded; SQL-6 step 4 (README, API docs, usage hint, screenshots) complete. No section outside §15 changed.
+
 **Revision r15 (2026-12-09):** §15 updated to release plan revision 12.8: decision D1 recorded (API default model `sft_q4_k_m`). No section outside §15 changed.
 
 **Revision r14 (2026-12-09):** §15 updated to release plan revision 12.7: decisions D4 (report format) and D10 (workflow deviation) recorded; SQL-6 step 3 (technical report, `docs/reports/SQL_technical_report.md`) complete. No section outside §15 changed.
@@ -952,7 +954,7 @@ not in CI. Commits: `9455e69` (benchmark tooling + API), `8b89465` (UI), `547bae
 
 ## 15. SQL-6: release plan (adopted 2026-12-08; in progress)
 
-This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.6**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, revision 12.6 records the completion of step 2 on 2026-12-09, revision 12.7 records decisions D4 and D10 and the completion of step 3 the same day, and revision 12.8 records decision D1. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
+This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.9**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, revision 12.6 records the completion of step 2 on 2026-12-09, revision 12.7 records decisions D4 and D10 and the completion of step 3 the same day, revision 12.8 records decision D1, and revision 12.9 records decisions D6 and D7 and the completion of step 4, all on 2026-12-09. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
 
 **Note:** the notebook's step 7 check still accepts the laptop merge's hash, as it did before. The R21 validation below is what enforces the stricter rule: it accepts records only from the accepted Colab merge and its manifest. The notebook isn't changed by this plan.
 
@@ -1131,6 +1133,7 @@ The counts below are the corrected release audit **as it stood when the audit wa
 - *Acceptance:* all sections present; numbers cross-checked; §15.4 references cited and verified; **disclosures A–D present in the report and verified as consistent with `KV_CACHE.md` and §14.2**.
 
 **Step 4: README, docs and UI evidence.** Closes G7, G8, G9, G13, G6, G4, G5, part of G1, and the README part of G2 (R30).
+- **Status (2026-12-09): complete.** 4a: README rewritten to all 19 items (`292fd16`). 4b: `docs/openapi.json` exported from the app with a drift test (`abfc8fe`), and README §14 documents the endpoints and the I1 `/v1/generate` contract, including `schema_ddl` (step 4 record commit). 4c: usage hint on the Query view, with a test (`a4273b5`). 4d: nine screenshots (Query, Compare models, Metrics at 1400, 768 and 390 px) taken against the real API, `sft_q4_k_m` and `concert_singer`, in `docs/screenshots/` and README §12; the responsive check found a 165 px sideways scroll on the Query page at phone width, fixed with `grid-cols-1` (owner-approved); all nine page/width combinations then had 0 px sideways scroll (`bda16dd`). Web tests 102 passed; lint, type check and build passed. **Open:** the CI badge is in the README but renders for the public only once the repo is public (step 7); G9 closes then.
 - **Decision gate:** **D1 (mandatory before 4a)**, D7 (4b), D6 (4d), explicit approval for 4c and any responsive fix.
 - **4a:** README to all 19 items (status line; SQL-5 table; research question, motivation, contributions; Mermaid diagram; tech stack; training and evaluation summaries; limitations; future work; references; CI badge; "local only, no public demo"), describing the default model per D1.
 - **4b:** `docs/openapi.json` plus a README endpoint section, including the I1 `schema_ddl` contract.
@@ -1197,7 +1200,7 @@ Every citation is checked against its source (title, authors, year, venue or arX
 - Hub files and hashes verified.
 - Python and web suites re-run; CI green on the release commit and the tag.
 - The gitleaks scans pass at 2c, 6 and 7.
-- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current (2026-12-09): 3 of the 16 are closed: G11 (model card), by step 2; G10 (technical report) and G3 (advanced items: R21 reported with disclosures A–D), by step 3.** Steps 2 and 3 also completed G2's R23, R24 and R25 parts and their shares of G1, but G1, G2 and the other GAPs close only when steps 4–8 finish their parts.
+- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current (2026-12-09): 8 of the 16 are closed: G11 (model card), by step 2; G10 (technical report) and G3 (advanced items: R21 reported with disclosures A–D), by step 3; G4 (responsive layout), G5 (usage instructions), G7 (README 19 items), G8 (architecture diagram and screenshots) and G13 (screenshots), by step 4.** Partly done: G6 (OpenAPI published in 4b; re-checked in step 6) and G9 (badge added; publicly visible after step 7). Steps 2–4 also completed G2's R23, R24, R25 and R30 parts and their shares of G1, but G1, G2 and the other GAPs close only when steps 5–8 finish their parts.
 
 ### 15.7 Acceptance criteria (milestone)
 - The roadmap §14 checklist is complete for P1.
@@ -1222,8 +1225,8 @@ Every citation is checked against its source (title, authors, year, venue or arX
 | D3 | Licence for the published derivatives | Step 2, after 2a | **Decided (2026-12-08): CC BY-SA 4.0** for the published derivatives. The base model stays Apache-2.0: its licence and "Copyright 2024 Alibaba Cloud" notice ship unchanged with the derivatives. Spider is credited. |
 | D4 | Report format and location | Step 3 | **Decided (2026-12-09):** one Markdown report at `docs/reports/SQL_technical_report.md`, in the structure and tone of the RAG technical report, with every number taken from `results/` and its source named. |
 | D5 | Where this plan lives | Before step 2 | **Decided (2026-12-08): this section (§15).** |
-| D6 | Screenshots, including tablet and phone widths | Step 4d | |
-| D7 | `docs/openapi.json` plus README API section; I1 docs | Steps 4b, 6 | |
+| D6 | Screenshots, including tablet and phone widths | Step 4d | **Decided (2026-12-09):** Query, Compare models and Metrics at desktop (1400 px), tablet (768 px) and phone (390 px), against the real API and default model, committed under `docs/screenshots/`. |
+| D7 | `docs/openapi.json` plus README API section; I1 docs | Steps 4b, 6 | **Decided (2026-12-09): yes.** The spec is exported from the app itself and guarded by a test; README §14 covers the endpoints and the I1 contract. Step 6 re-checks it on the release commit. |
 | D8 | Version and tag name | Step 6 | |
 | D9 | Outward actions, each separate: Hugging Face upload (private), Hugging Face public, tag push, GitHub release, repo public | Steps 2d, 6, 7 | Hugging Face private upload: approved and done (2026-12-09, step 2d). Hugging Face public, tag push, GitHub release and repo public: open. |
 | D10 | Feature-branch/pull-request item as a documented deviation | Step 3, final checklist | **Decided (2026-12-09): documented deviation.** Solo work committed directly to `main` in small commits, CI on every push, no pull requests, by the owner's lean-process choice; history not rewritten. Recorded in the report (§9) and to be recorded in the final checklist. |
@@ -1249,7 +1252,7 @@ Public deployment (R56 local-only fallback, Q5); the synthetic demo database (Q2
 - Design doc revision note r10 described only the completion of §14.2 and did not mention the disclosure additions committed in `f24eb06`. Revision note r11, added with this section, records them. No gate depended on it.
 
 ### 15.13 Status
-SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **complete** (2026-12-09): 2a, 2b, 2c and 2d done; the Hub model card rendering check passed. Step 3 is **complete** (2026-12-09): the technical report. Steps 4–8 have not started. The items, each separate:
+SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **complete** (2026-12-09): 2a, 2b, 2c and 2d done; the Hub model card rendering check passed. Step 3 is **complete** (2026-12-09): the technical report. Step 4 is **complete** (2026-12-09): README, API docs, usage hint and screenshots. Steps 5–8 have not started. The items, each separate:
 1. **P1, R21 evidence: met** against criteria 1–7 (revision 12.4). Former criterion 8 was removed by owner decision. Session 2's 34 records stay in the results, and its missing logs stay disclosed.
 2. **P2, disclosures (both stages met):** A–D were added to and verified in `KV_CACHE.md` and design §14.2, committed in `f24eb06` and pushed (CI run `48074572709`, all 6 jobs passed). This authorizes no further push or publication. The report stage was met in step 3 (2026-12-09): A–D are in the report's §7.7.
 3. **P3:** met (`3f3d8a3`; CI run `48029063415`, all 6 jobs).
@@ -1261,6 +1264,8 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **comp
 9. **Hugging Face repo (step 2d):** `Manish1806/spider-text-to-sql` (https://huggingface.co/Manish1806/spider-text-to-sql), **private**; upload commit `158d78f9403536da9bf2bb75d79768881c9568c4`; all seven approved files verified on the Hub against the local manifest.
 10. **D4: decided** (2026-12-09): Markdown report at `docs/reports/SQL_technical_report.md`, RAG-report style.
 11. **D10: decided** (2026-12-09): documented deviation (direct commits to `main`, CI on every push, no pull requests).
+12. **D6: decided** (2026-12-09): screenshots of all three pages at 1400, 768 and 390 px, in `docs/screenshots/`.
+13. **D7: decided** (2026-12-09): `docs/openapi.json` exported from the app, with a drift test; README §14 documents the endpoints and the I1 contract.
 
 **Assumptions:** Hugging Face namespace `Manish1806`; local-only deployment stays; no paid services. No licence is assumed valid until 2a verifies it.
 
@@ -1279,6 +1284,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **comp
 - **Revision 12.6** (made in §15) records the completion of SQL-6 step 2.
 - **Revision 12.7** (made in §15) records owner decisions D4 and D10 and the completion of SQL-6 step 3.
 - **Revision 12.8** (made in §15) records owner decision D1.
+- **Revision 12.9** (made in §15) records owner decisions D6 and D7 and the completion of SQL-6 step 4.
 
 **Adoption into §15 (2026-12-08):** the text of revision 12.4 was moved here with editorial changes only, and no change to any criterion, status, decision, gate or dependency: section labels renumbered 15.1–15.14; second-person wording changed to "the owner"; P2 and Status item 2 updated to record that `f24eb06` was pushed (CI run `48074572709` passed); D5 and the intro point to this section; the design-doc revision-note issue (former K) marked resolved by revision note r11; the draft-only intro line removed; D1's note dates the earlier `sft_q4_k_m` selection (2026-12-08) instead of saying "this session"; and the removed criterion 8 text is embedded below, so this section does not depend on any draft outside the repository.
 
@@ -1401,6 +1407,15 @@ The change logs below are carried over word for word from the drafts. Their "Sec
 |---|---|---|
 | 1 | D1 recorded as decided by the owner: `sft_q4_k_m`. The API config's default changed to match (its test updated); D1 no longer blocks steps 4a and 5. | §15.9 (D1); §15.13 item 6 |
 | 2 | **Unchanged:** all criteria, P1–P4, D2–D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
+
+**Revision 12.8 → 12.9** (made in §15, 2026-12-09)
+| # | Change | Section |
+|---|---|---|
+| 1 | D6 and D7 recorded as decided by the owner. | §15.9 (D6, D7); §15.13 items 12–13 |
+| 2 | Step 4 recorded as complete (4a–4d), including the owner-approved phone-width fix and the I1 contract in README §14; the CI badge's public rendering left to step 7. | §15.3 step 4; §15.13 status |
+| 3 | §15.6 current GAP status: G4, G5, G7, G8 and G13 closed by step 4; G6 and G9 partly done; step 4's parts of G1 and G2 (R30) done. | §15.6 |
+| 4 | Intro corrected to name the current revision (it still said 12.6 after revisions 12.7 and 12.8). | §15 intro |
+| 5 | **Unchanged:** all criteria, P1–P4, D1–D5, D8–D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 
