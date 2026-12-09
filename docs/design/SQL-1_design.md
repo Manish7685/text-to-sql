@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r17 (2026-12-09):** §15 updated to release plan revision 12.10: SQL-6 step 5 (`REPRODUCE.md` and the release fetch command, tested end to end from a clean clone) complete. No section outside §15 changed.
+
 **Revision r16 (2026-12-09):** §15 updated to release plan revision 12.9: decisions D6 (screenshots) and D7 (OpenAPI spec) recorded; SQL-6 step 4 (README, API docs, usage hint, screenshots) complete. No section outside §15 changed.
 
 **Revision r15 (2026-12-09):** §15 updated to release plan revision 12.8: decision D1 recorded (API default model `sft_q4_k_m`). No section outside §15 changed.
@@ -954,7 +956,7 @@ not in CI. Commits: `9455e69` (benchmark tooling + API), `8b89465` (UI), `547bae
 
 ## 15. SQL-6: release plan (adopted 2026-12-08; in progress)
 
-This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.9**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, revision 12.6 records the completion of step 2 on 2026-12-09, revision 12.7 records decisions D4 and D10 and the completion of step 3 the same day, revision 12.8 records decision D1, and revision 12.9 records decisions D6 and D7 and the completion of step 4, all on 2026-12-09. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
+This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.10**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, revision 12.6 records the completion of step 2 on 2026-12-09, revision 12.7 records decisions D4 and D10 and the completion of step 3 the same day, revision 12.8 records decision D1, revision 12.9 records decisions D6 and D7 and the completion of step 4, and revision 12.10 records the completion of step 5, all on 2026-12-09. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
 
 **Note:** the notebook's step 7 check still accepts the laptop merge's hash, as it did before. The R21 validation below is what enforces the stricter rule: it accepts records only from the accepted Colab merge and its manifest. The notebook isn't changed by this plan.
 
@@ -1142,6 +1144,7 @@ The counts below are the corrected release audit **as it stood when the audit wa
 - *Acceptance:* 19 items present; links resolve; badge live; screenshots current; responsive check recorded; web tests pass after 4c.
 
 **Step 5: `REPRODUCE.md`.** Closes G12, G2 (R58).
+- **Status (2026-12-09): complete** (`d845147`). The owner approved a new fetch helper, `python -m text2sql.bench fetch --out ROOT`: it downloads the default model's GGUF (D1, `sft_q4_k_m`) from `Manish1806/spider-text-to-sql` at upload commit `158d78f9…`, refuses it unless it matches the release's `SHA256SUMS.txt`, records it in `manifest.json` (refusing to overwrite a different recorded GGUF), and downloads the four base tokenizer files from Qwen at revision `2e1fd397…`; 11 unit tests, no network. **Acceptance test (real model; clean clone in a fresh folder outside the repository; PowerShell; laptop CPU):** clone 8 s; install 20 s (warm `uv` cache); Spider extract with hash check 17 s; fetch 18 min (connection-limited, about 1 MB/s), GGUF SHA-256 `1364f3d3…` matching the release checksum and the benchmarked file; `/v1/ready` ready with `sft_q4_k_m` available; "How many singers do we have?" on `concert_singer` gave `SELECT count(*) FROM singer`, exactly Spider's gold query, and executing it returned 6, the correct answer (first request 26.1 s: 23.8 s model load, 2.2 s generation; execution 0.14 s). Outputs and timings recorded in `REPRODUCE.md`. **Limitations recorded there:** local serving is Windows-only as written (the `sql5-cpu` group installs `llama-cpp-python` only on Windows); the Docker route is not a drop-in, because `compose.yaml` also mounts two benchmark-run folders that the fetch does not create, and it was not tested. **Deviations from a literal run:** (1) GitHub's `main` did not yet contain the fetch command, so the four uncommitted step 5 files were copied into the clone after cloning; (2) the already-downloaded official Spider zip was placed instead of re-downloading it from Google Drive (its SHA-256 was still checked); (3) `hf auth login` was not re-run because the existing login (`Manish1806`) is shared across environments.
 - **Decision gate:** **D1 (mandatory before step 5)**; explicit approval for any new fetch helper.
 - Run it end to end from a clean clone with the published artifacts; record real outputs and timings.
 - *Acceptance:* followed literally, it produces a correct answer from the published model.
@@ -1200,7 +1203,7 @@ Every citation is checked against its source (title, authors, year, venue or arX
 - Hub files and hashes verified.
 - Python and web suites re-run; CI green on the release commit and the tag.
 - The gitleaks scans pass at 2c, 6 and 7.
-- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current (2026-12-09): 8 of the 16 are closed: G11 (model card), by step 2; G10 (technical report) and G3 (advanced items: R21 reported with disclosures A–D), by step 3; G4 (responsive layout), G5 (usage instructions), G7 (README 19 items), G8 (architecture diagram and screenshots) and G13 (screenshots), by step 4.** Partly done: G6 (OpenAPI published in 4b; re-checked in step 6) and G9 (badge added; publicly visible after step 7). Steps 2–4 also completed G2's R23, R24, R25 and R30 parts and their shares of G1, but G1, G2 and the other GAPs close only when steps 5–8 finish their parts.
+- The roadmap §14 checklist re-ticked at the end of SQL-6: **target**, all 16 audit-time GAPs closed, with N/A and DEVIATION recorded. **Current (2026-12-09): 11 of the 16 are closed: G11 (model card), by step 2; G10 (technical report) and G3 (advanced items: R21 reported with disclosures A–D), by step 3; G4 (responsive layout), G5 (usage instructions), G7 (README 19 items), G8 (architecture diagram and screenshots) and G13 (screenshots), by step 4; G1 (references in the card, report and README), by steps 2, 3 and 4a; G12 (`REPRODUCE.md` tested) and G2 (core requirements R23, R24, R25, R30 and R58), by step 5.** Partly done: G6 (OpenAPI published in 4b; re-checked in step 6) and G9 (badge added; publicly visible after step 7). Open: G14–G16 (step 8).
 
 ### 15.7 Acceptance criteria (milestone)
 - The roadmap §14 checklist is complete for P1.
@@ -1252,7 +1255,7 @@ Public deployment (R56 local-only fallback, Q5); the synthetic demo database (Q2
 - Design doc revision note r10 described only the completion of §14.2 and did not mention the disclosure additions committed in `f24eb06`. Revision note r11, added with this section, records them. No gate depended on it.
 
 ### 15.13 Status
-SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **complete** (2026-12-09): 2a, 2b, 2c and 2d done; the Hub model card rendering check passed. Step 3 is **complete** (2026-12-09): the technical report. Step 4 is **complete** (2026-12-09): README, API docs, usage hint and screenshots. Steps 5–8 have not started. The items, each separate:
+SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **complete** (2026-12-09): 2a, 2b, 2c and 2d done; the Hub model card rendering check passed. Step 3 is **complete** (2026-12-09): the technical report. Step 4 is **complete** (2026-12-09): README, API docs, usage hint and screenshots. Step 5 is **complete** (2026-12-09): `REPRODUCE.md` tested end to end with the published model. Steps 6–8 have not started. The items, each separate:
 1. **P1, R21 evidence: met** against criteria 1–7 (revision 12.4). Former criterion 8 was removed by owner decision. Session 2's 34 records stay in the results, and its missing logs stay disclosed.
 2. **P2, disclosures (both stages met):** A–D were added to and verified in `KV_CACHE.md` and design §14.2, committed in `f24eb06` and pushed (CI run `48074572709`, all 6 jobs passed). This authorizes no further push or publication. The report stage was met in step 3 (2026-12-09): A–D are in the report's §7.7.
 3. **P3:** met (`3f3d8a3`; CI run `48029063415`, all 6 jobs).
@@ -1266,6 +1269,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **comp
 11. **D10: decided** (2026-12-09): documented deviation (direct commits to `main`, CI on every push, no pull requests).
 12. **D6: decided** (2026-12-09): screenshots of all three pages at 1400, 768 and 390 px, in `docs/screenshots/`.
 13. **D7: decided** (2026-12-09): `docs/openapi.json` exported from the app, with a drift test; README §14 documents the endpoints and the I1 contract.
+14. **Step 5 acceptance (2026-12-09):** clean clone, then the published GGUF (checksum verified), then `SELECT count(*) FROM singer`, executed to 6, the correct answer; three disclosed deviations and two platform limitations in §15.3 step 5 and `REPRODUCE.md`.
 
 **Assumptions:** Hugging Face namespace `Manish1806`; local-only deployment stays; no paid services. No licence is assumed valid until 2a verifies it.
 
@@ -1285,6 +1289,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **comp
 - **Revision 12.7** (made in §15) records owner decisions D4 and D10 and the completion of SQL-6 step 3.
 - **Revision 12.8** (made in §15) records owner decision D1.
 - **Revision 12.9** (made in §15) records owner decisions D6 and D7 and the completion of SQL-6 step 4.
+- **Revision 12.10** (made in §15) records the completion of SQL-6 step 5.
 
 **Adoption into §15 (2026-12-08):** the text of revision 12.4 was moved here with editorial changes only, and no change to any criterion, status, decision, gate or dependency: section labels renumbered 15.1–15.14; second-person wording changed to "the owner"; P2 and Status item 2 updated to record that `f24eb06` was pushed (CI run `48074572709` passed); D5 and the intro point to this section; the design-doc revision-note issue (former K) marked resolved by revision note r11; the draft-only intro line removed; D1's note dates the earlier `sft_q4_k_m` selection (2026-12-08) instead of saying "this session"; and the removed criterion 8 text is embedded below, so this section does not depend on any draft outside the repository.
 
@@ -1416,6 +1421,13 @@ The change logs below are carried over word for word from the drafts. Their "Sec
 | 3 | §15.6 current GAP status: G4, G5, G7, G8 and G13 closed by step 4; G6 and G9 partly done; step 4's parts of G1 and G2 (R30) done. | §15.6 |
 | 4 | Intro corrected to name the current revision (it still said 12.6 after revisions 12.7 and 12.8). | §15 intro |
 | 5 | **Unchanged:** all criteria, P1–P4, D1–D5, D8–D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
+
+**Revision 12.9 → 12.10** (made in §15, 2026-12-09)
+| # | Change | Section |
+|---|---|---|
+| 1 | Step 5 recorded as complete: the owner-approved fetch helper, the real-model acceptance test from a clean clone (checksum verified; correct SQL, executed to the correct answer), the Windows-only and Docker limitations, and the three deviations from a literal run. | §15.3 step 5; §15.13 status and item 14 |
+| 2 | §15.6 current GAP status: G2 and G12 closed by step 5. G1 recorded as closed: it maps to steps 2, 3 and 4a, all complete; revision 12.9 had still listed it as open. | §15.6 |
+| 3 | **Unchanged:** all criteria, P1–P4, D1–D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 
