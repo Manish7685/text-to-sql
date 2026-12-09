@@ -111,7 +111,10 @@ def error_analysis(root: Path, manifest: Manifest, runs: list[Path], out: Path) 
         if not items:
             raise SystemExit(f"{run}: not scored yet (run `evaluate` first)")
         examples = {e.id: e for e in split_examples(root, manifest, meta.split)}
-        results[meta.experiment_id] = taxonomy.analyze(items, examples, tables)
+        result = taxonomy.analyze(items, examples, tables)
+        if meta.generation.get("provider") in taxonomy.EXTERNAL_API_PROVIDERS:
+            result = taxonomy.withhold_examples(result)  # aggregates only for API runs
+        results[meta.experiment_id] = result
     dump_json(out / "error_analysis.json", {"definitions": taxonomy.DEFINITIONS, "runs": results})
     (out / "error_analysis.md").write_text(
         taxonomy.to_markdown(results), encoding="utf-8", newline="\n"

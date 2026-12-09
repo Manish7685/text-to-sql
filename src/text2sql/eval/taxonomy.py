@@ -290,6 +290,20 @@ def analyze(
     }
 
 
+# Runs whose meta.json ``generation.provider`` is an external API (Gemini, Groq): their
+# per-question outputs are never written to the publishable report, only aggregates (SQL-6 step 7).
+EXTERNAL_API_PROVIDERS = frozenset({"google-genai", "groq"})
+EXAMPLES_WITHHELD_NOTE = (
+    "Per-question examples for the external API runs (Groq, Gemini) are not published; "
+    "only their aggregate labels and counts are shared."
+)
+
+
+def withhold_examples(result: dict[str, Any]) -> dict[str, Any]:
+    """``analyze`` output without per-question examples; every aggregate is kept unchanged."""
+    return {**result, "examples": {}, "examples_note": EXAMPLES_WITHHELD_NOTE}
+
+
 def _example(row: dict[str, Any], tables: dict[str, TableSchema]) -> dict[str, Any]:
     from text2sql.generate.prompts import referenced_tables
 
@@ -344,7 +358,10 @@ def to_markdown(runs: dict[str, dict[str, Any]], subset_note: str | None = None)
     )
     lines += ["", "## Label definitions", ""]
     lines += [f"- **{c}**: {DEFINITIONS[c]}" for c in CATEGORIES]
+    withheld = [n for n in names if runs[n].get("examples_note")]
     for n in names:
+        if n in withheld:
+            continue
         lines += ["", f"## Representative examples: {n}", ""]
         for label, rows in runs[n]["examples"].items():
             r = rows[0]
@@ -367,4 +384,7 @@ def to_markdown(runs: dict[str, dict[str, Any]], subset_note: str | None = None)
                 "</details>",
                 "",
             ]
+    if withheld:  # one combined note for every external API run, after the local runs' examples
+        notes = dict.fromkeys(runs[n]["examples_note"] for n in withheld)
+        lines += ["", "## Representative examples: " + " and ".join(withheld), "", *notes]
     return "\n".join(lines).rstrip("\n") + "\n"  # exactly one trailing newline

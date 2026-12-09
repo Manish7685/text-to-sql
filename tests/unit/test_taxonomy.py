@@ -174,3 +174,83 @@ def test_cli_errors_command(mini_spider: Path, tmp_path: Path) -> None:
     assert (tmp_path / "out" / "error_analysis.md").is_file()
     with pytest.raises(SystemExit):
         eval_cli.main(["errors", *common])  # --runs/--out required
+
+
+def test_withhold_examples_keeps_every_aggregate(mini_spider: Path) -> None:
+    from text2sql.data.spider import load_examples, load_tables
+    from text2sql.eval import taxonomy
+
+    exs = {e.id: e for e in load_examples(mini_spider, "dev.json")}
+    items = [_item("SELECT student_id FROM student", id="dev-0001", db_id="school")]
+    full = analyze(items, exs, load_tables(mini_spider))
+    held = taxonomy.withhold_examples(full)
+    assert full["examples"] and held["examples"] == {}
+    assert held["examples_note"] == taxonomy.EXAMPLES_WITHHELD_NOTE
+    assert {k: v for k, v in held.items() if k not in ("examples", "examples_note")} == {
+        k: v for k, v in full.items() if k != "examples"
+    }
+    md_full, md_held = to_markdown({"run": full}), to_markdown({"run": held})
+    assert md_held.split("## Label definitions")[0] == md_full.split("## Label definitions")[0]
+    assert "**Predicted:**" in md_full and "**Predicted:**" not in md_held
+
+
+def test_cli_errors_withholds_api_provider_examples(mini_spider: Path, tmp_path: Path) -> None:
+    """Regression (SQL-6 step 7): Gemini/Groq runs get aggregates only; local runs keep examples."""
+    from text2sql.config import DataConfig, config_hash
+    from text2sql.data.spider import build_manifest
+    from text2sql.eval import __main__ as eval_cli
+    from text2sql.eval import taxonomy
+    from text2sql.eval.records import Prediction, RunMeta, append_jsonl
+
+    cfg = DataConfig.model_validate({"zip_sha256": "a" * 64, "val_target_questions": 2})
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        build_manifest(mini_spider, cfg, config_hash(cfg)).model_dump_json(), "utf-8"
+    )
+    runs = {  # experiment id: (meta.json generation.provider, a wrong prediction for dev-0000)
+        "base-1": ("transformers", "SELECT grade FROM student"),
+        "gemini-1": ("google-genai", "SELECT grade FROM student WHERE grade = 4242"),
+        "groq-1": ("groq", "SELECT grade FROM student WHERE grade = 5353"),
+    }
+    common = ["--spider-root", str(mini_spider), "--manifest", str(manifest)]
+    dirs = []
+    for name, (provider, sql) in runs.items():
+        run = tmp_path / name
+        run.mkdir()
+        meta = RunMeta(experiment_id=name, created_at="t", split="test", n_examples=2,
+                       dataset={}, model_id="m", prompt_version="p",
+                       generation={"provider": provider}, seed=1, harness_version="h")  # fmt: skip
+        (run / "meta.json").write_text(meta.model_dump_json(), encoding="utf-8")
+        append_jsonl(
+            run / "predictions.jsonl", Prediction(id="dev-0000", raw_output=sql, pred_sql=sql)
+        )
+        eval_cli.main(["evaluate", *common, "--run", str(run)])
+        dirs.append(str(run))
+    out = tmp_path / "out"
+    eval_cli.main(["errors", *common, "--runs", *dirs, "--out", str(out)])
+    raw_json = (out / "error_analysis.json").read_text(encoding="utf-8")
+    md = (out / "error_analysis.md").read_text(encoding="utf-8")
+    data = json.loads(raw_json)["runs"]
+
+    base = data["base-1"]  # local runs keep their seeded examples, with predicted SQL
+    assert base["examples"] and "examples_note" not in base
+    assert any(
+        r["pred_sql"] == runs["base-1"][1] for rows in base["examples"].values() for r in rows
+    )
+    assert f"- **Predicted:** `{runs['base-1'][1]}`" in md
+    for name in ("gemini-1", "groq-1"):
+        r = data[name]
+        assert r["examples"] == {} and r["examples_note"] == taxonomy.EXAMPLES_WITHHELD_NOTE
+        assert r["n_items"] == 2 and r["n_failures"] == 2  # aggregates retained
+        assert set(r["labels"]) == set(CATEGORIES) and sum(r["labels"].values()) >= 2
+        assert set(r["label_share_of_failures"]) == set(CATEGORIES)
+        assert "pred_sql" not in json.dumps(r)
+        assert runs[name][1] not in raw_json and runs[name][1] not in md
+        assert f"## Representative examples: {name}\n" not in md  # no per-run section
+    assert "| failures / n | 2 / 2 | 2 / 2 | 2 / 2 |" in md  # summary table covers all runs
+    # One combined section with a single note, after the local runs' examples (as in the
+    # cleaned results/sql2/error_analysis.md).
+    head = "## Representative examples: gemini-1 and groq-1\n"
+    assert md.count("## Representative examples:") == 2 and md.count(head) == 1
+    assert md.index("## Representative examples: base-1\n") < md.index(head)
+    assert md.split(head, 1)[1] == f"\n{taxonomy.EXAMPLES_WITHHELD_NOTE}\n"
