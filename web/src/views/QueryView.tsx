@@ -42,6 +42,7 @@ export function QueryView({ databases, reloadDatabases, models, onServerStateCha
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <aside className="space-y-3">
+        <UsageHint />
         <DatabasePicker
           databases={databases}
           value={dbId}
@@ -94,5 +95,27 @@ export function QueryView({ databases, reloadDatabases, models, onServerStateCha
         />
       </main>
     </div>
+  )
+}
+
+/** Four-step usage hint (SQL-6 step 4c). Labels match the buttons they name. */
+function UsageHint() {
+  return (
+    <section
+      aria-label="How to use"
+      className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+    >
+      <ol className="list-decimal space-y-0.5 pl-4">
+        <li>Choose a database; its tables and columns appear below.</li>
+        <li>Ask a question about that database in plain English.</li>
+        <li>
+          Press <strong>Generate SQL</strong>. The first question loads the model, so it takes longer.
+        </li>
+        <li>
+          Check the SQL, then press <strong>Execute SQL</strong>. Queries run read-only: they cannot change
+          the database.
+        </li>
+      </ol>
+    </section>
   )
 }

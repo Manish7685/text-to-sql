@@ -30,6 +30,19 @@ async function ask(q = 'How many singers do we have?') {
   await userEvent.click(screen.getByRole('button', { name: 'Generate SQL' }))
 }
 
+describe('UsageHint', () => {
+  it('explains the four steps with the real button names', async () => {
+    setup()
+    render(<QueryHarness />)
+    const hint = await screen.findByRole('region', { name: 'How to use' })
+    expect(within(hint).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(hint).getByText('Generate SQL')).toBeInTheDocument()
+    expect(within(hint).getByText('Execute SQL')).toBeInTheDocument()
+    expect(hint).toHaveTextContent('read-only')
+    expect(screen.getByRole('button', { name: 'Generate SQL' })).toBeInTheDocument()
+  })
+})
+
 describe('ModelSelector', () => {
   it('preselects the server default and explains that it must be loaded', async () => {
     setup()
