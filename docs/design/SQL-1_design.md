@@ -3,6 +3,8 @@
 Status: **r3: APPROVED by the owner on 2026-11-25** (r2 approved with the final decisions in §10 incorporated). This is the project's single design document; later changes are recorded as one-line decisions in the workspace tracker.
 Roadmap: PDF Project 1 (requirements P1-R01…R58, milestones P1-M1…M12). Workspace code: SQL.
 
+**Revision r19 (2026-12-09):** §15 updated to release plan revision 12.12: SQL-6 step 6 complete (release security gate passed on `55b8563`, tag `v1.0.0` pushed, GitHub release created; repository still private). No section outside §15 changed.
+
 **Revision r18 (2026-12-09):** §15 updated to release plan revision 12.11: SQL-6 step 5's literal re-check from a fresh GitHub clone; step 6 decision D8 (version 1.0.0, tag `v1.0.0`), the version bump and the I1 contract check. No section outside §15 changed.
 
 **Revision r17 (2026-12-09):** §15 updated to release plan revision 12.10: SQL-6 step 5 (`REPRODUCE.md` and the release fetch command, tested end to end from a clean clone) complete. No section outside §15 changed.
@@ -958,7 +960,7 @@ not in CI. Commits: `9455e69` (benchmark tooling + API), `8b89465` (UI), `547bae
 
 ## 15. SQL-6: release plan (adopted 2026-12-08; in progress)
 
-This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.11**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, revision 12.6 records the completion of step 2 on 2026-12-09, revision 12.7 records decisions D4 and D10 and the completion of step 3 the same day, revision 12.8 records decision D1, revision 12.9 records decisions D6 and D7 and the completion of step 4, revision 12.10 records the completion of step 5, and revision 12.11 records step 5's literal re-check and step 6's D8, version bump and I1 check, all on 2026-12-09. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
+This section is the **authoritative home** of the SQL-6 release plan (owner decision D5). It holds release plan **revision 12.12**: revision 12.4 was adopted by the owner on 2026-12-08, revision 12.5 records decisions D2 and D3 the same day, revision 12.6 records the completion of step 2 on 2026-12-09, revision 12.7 records decisions D4 and D10 and the completion of step 3 the same day, revision 12.8 records decision D1, revision 12.9 records decisions D6 and D7 and the completion of step 4, revision 12.10 records the completion of step 5, revision 12.11 records step 5's literal re-check and step 6's D8, version bump and I1 check, and revision 12.12 records the completion of step 6, all on 2026-12-09. The full revision history is in §15.14. Earlier revisions were drafted in review sessions and are superseded by this text. Later changes are made here, as new revision entries, only with owner approval.
 
 **Note:** the notebook's step 7 check still accepts the laptop merge's hash, as it did before. The R21 validation below is what enforces the stricter rule: it accepts records only from the accepted Colab merge and its manifest. The notebook isn't changed by this plan.
 
@@ -1152,7 +1154,7 @@ The counts below are the corrected release audit **as it stood when the audit wa
 - *Acceptance:* followed literally, it produces a correct answer from the published model.
 
 **Step 6: Version, I1 contract and tagged release.**
-- **Status (2026-12-09): in progress.** D8 decided: version **1.0.0**, tag **`v1.0.0`**. The version is bumped to 1.0.0 in `pyproject.toml`, `src/text2sql/__init__.py`, its smoke test, `uv.lock`, `web/package.json` and `web/package-lock.json` (version lines only); results files and the SQL-4 notebook keep 0.4.0, the version that produced them. The package version is recorded as run metadata only (`harness_version`), not in run IDs, so existing results are unaffected. **I1 check:** every item in the I1 row of `PROJECT_DEPENDENCIES.md` is met: the released GGUF (step 2, Hugging Face, checksum-verified by the step 5 fetch); the documented `/generate` contract, input (question plus `db_id` or serialized schema) and output (SQL plus metadata), in README §14 "`/v1/generate` contract (interface I1)"; the schema serialisation format in the same subsection; and the model card (step 2). The contract is versioned as `v1`: every path is under `/v1/`, and `docs/openapi.json` (`info.version` `v1`) is guarded by a test that runs in CI. Remaining: the release security gate on the release commit, then the tag push and GitHub release, each separately approved.
+- **Status (2026-12-09): complete.** D8 decided: version **1.0.0**, tag **`v1.0.0`**. The version is bumped to 1.0.0 in `pyproject.toml`, `src/text2sql/__init__.py`, its smoke test, `uv.lock`, `web/package.json` and `web/package-lock.json` (version lines only); results files and the SQL-4 notebook keep 0.4.0, the version that produced them. The package version is recorded as run metadata only (`harness_version`), not in run IDs, so existing results are unaffected. **I1 check:** every item in the I1 row of `PROJECT_DEPENDENCIES.md` is met: the released GGUF (step 2, Hugging Face, checksum-verified by the step 5 fetch); the documented `/generate` contract, input (question plus `db_id` or serialized schema) and output (SQL plus metadata), in README §14 "`/v1/generate` contract (interface I1)"; the schema serialisation format in the same subsection; and the model card (step 2). The contract is versioned as `v1`: every path is under `/v1/`, and `docs/openapi.json` (`info.version` `v1`) is guarded by a test that runs in CI. **Release commit:** `55b8563` (`chore(release): version 1.0.0; record D8 and I1 check (design r18)`), pushed. **Release security gate (passed):** CI run 48360913195 on `55b8563`, all 6 jobs green (including CI's own full-history gitleaks scan); a fresh local gitleaks 8.24.3 scan of all 32 commits on every branch found no leaks, exit code 0. **Tag (owner-approved):** annotated `v1.0.0` ("text2sql 1.0.0", tag object `63c37d2`) on `55b8563`, pushed; GitHub confirms it resolves to `55b8563`. **GitHub release (owner-approved, notes reviewed):** "text2sql 1.0.0" from `v1.0.0`, not a draft or prerelease; links point to files at the tag; every number taken from README §11 and its `results/` sources. The repository is still private, so the release is not public distribution (step 7). *Acceptance met:* the tag is on the scanned, CI-green commit; the I1 contract is documented and versioned (`v1`).
 - **Decision gate:** D8, D7, D9-tag, D9-release.
 - **Release security gate:** CI green on the release commit, plus a fresh gitleaks full-history scan of it, before the tag push or any GitHub release.
 - Tag push and GitHub release, each separately approved. While the repo is private, the release is not public distribution.
@@ -1234,7 +1236,7 @@ Every citation is checked against its source (title, authors, year, venue or arX
 | D6 | Screenshots, including tablet and phone widths | Step 4d | **Decided (2026-12-09):** Query, Compare models and Metrics at desktop (1400 px), tablet (768 px) and phone (390 px), against the real API and default model, committed under `docs/screenshots/`. |
 | D7 | `docs/openapi.json` plus README API section; I1 docs | Steps 4b, 6 | **Decided (2026-12-09): yes.** The spec is exported from the app itself and guarded by a test; README §14 covers the endpoints and the I1 contract. Step 6 re-checks it on the release commit. |
 | D8 | Version and tag name | Step 6 | **Decided (2026-12-09): version 1.0.0, tag `v1.0.0`.** The Python package and the web app carry the same version; the API contract stays `v1`. |
-| D9 | Outward actions, each separate: Hugging Face upload (private), Hugging Face public, tag push, GitHub release, repo public | Steps 2d, 6, 7 | Hugging Face private upload: approved and done (2026-12-09, step 2d). Hugging Face public, tag push, GitHub release and repo public: open. |
+| D9 | Outward actions, each separate: Hugging Face upload (private), Hugging Face public, tag push, GitHub release, repo public | Steps 2d, 6, 7 | Hugging Face private upload: approved and done (2026-12-09, step 2d). Tag push and GitHub release: approved and done (2026-12-09, step 6; tag `v1.0.0` on `55b8563`, release created while the repository is private). Hugging Face public and repo public: open (step 7). |
 | D10 | Feature-branch/pull-request item as a documented deviation | Step 3, final checklist | **Decided (2026-12-09): documented deviation.** Solo work committed directly to `main` in small commits, CI on every push, no pull requests, by the owner's lean-process choice; history not rewritten. Recorded in the report (§9) and to be recorded in the final checklist. |
 
 ### 15.10 Approval gates (each separate and explicit)
@@ -1258,7 +1260,7 @@ Public deployment (R56 local-only fallback, Q5); the synthetic demo database (Q2
 - Design doc revision note r10 described only the completion of §14.2 and did not mention the disclosure additions committed in `f24eb06`. Revision note r11, added with this section, records them. No gate depended on it.
 
 ### 15.13 Status
-SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **complete** (2026-12-09): 2a, 2b, 2c and 2d done; the Hub model card rendering check passed. Step 3 is **complete** (2026-12-09): the technical report. Step 4 is **complete** (2026-12-09): README, API docs, usage hint and screenshots. Step 5 is **complete** (2026-12-09): `REPRODUCE.md` tested end to end with the published model. Step 6 is **in progress** (2026-12-09): D8 decided, version bumped, I1 checked; the security gate, tag and release remain. Steps 7–8 have not started. The items, each separate:
+SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **complete** (2026-12-09): 2a, 2b, 2c and 2d done; the Hub model card rendering check passed. Step 3 is **complete** (2026-12-09): the technical report. Step 4 is **complete** (2026-12-09): README, API docs, usage hint and screenshots. Step 5 is **complete** (2026-12-09): `REPRODUCE.md` tested end to end with the published model. Step 6 is **complete** (2026-12-09): version 1.0.0, I1 checked, security gate passed, tag `v1.0.0` and GitHub release (private repository). Steps 7–8 have not started. The items, each separate:
 1. **P1, R21 evidence: met** against criteria 1–7 (revision 12.4). Former criterion 8 was removed by owner decision. Session 2's 34 records stay in the results, and its missing logs stay disclosed.
 2. **P2, disclosures (both stages met):** A–D were added to and verified in `KV_CACHE.md` and design §14.2, committed in `f24eb06` and pushed (CI run `48074572709`, all 6 jobs passed). This authorizes no further push or publication. The report stage was met in step 3 (2026-12-09): A–D are in the report's §7.7.
 3. **P3:** met (`3f3d8a3`; CI run `48029063415`, all 6 jobs).
@@ -1274,6 +1276,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **comp
 13. **D7: decided** (2026-12-09): `docs/openapi.json` exported from the app, with a drift test; README §14 documents the endpoints and the I1 contract.
 14. **Step 5 acceptance (2026-12-09):** clean clone, then the published GGUF (checksum verified), then `SELECT count(*) FROM singer`, executed to 6, the correct answer; three disclosed deviations and two platform limitations in §15.3 step 5 and `REPRODUCE.md`.
 15. **D8: decided** (2026-12-09): version 1.0.0, tag `v1.0.0`.
+16. **D9-tag and D9-release: approved and done** (2026-12-09): tag `v1.0.0` on `55b8563` pushed; GitHub release created while the repository is private. D9's remaining actions (Hugging Face public, repository public) stay unapproved until step 7.
 
 **Assumptions:** Hugging Face namespace `Manish1806`; local-only deployment stays; no paid services. No licence is assumed valid until 2a verifies it.
 
@@ -1295,6 +1298,7 @@ SQL-6 **started on 2026-12-08** with the owner's authorization. Step 2 is **comp
 - **Revision 12.9** (made in §15) records owner decisions D6 and D7 and the completion of SQL-6 step 4.
 - **Revision 12.10** (made in §15) records the completion of SQL-6 step 5.
 - **Revision 12.11** (made in §15) records step 5's literal re-check and step 6's D8, version bump and I1 check.
+- **Revision 12.12** (made in §15) records the completion of SQL-6 step 6.
 
 **Adoption into §15 (2026-12-08):** the text of revision 12.4 was moved here with editorial changes only, and no change to any criterion, status, decision, gate or dependency: section labels renumbered 15.1–15.14; second-person wording changed to "the owner"; P2 and Status item 2 updated to record that `f24eb06` was pushed (CI run `48074572709` passed); D5 and the intro point to this section; the design-doc revision-note issue (former K) marked resolved by revision note r11; the draft-only intro line removed; D1's note dates the earlier `sft_q4_k_m` selection (2026-12-08) instead of saying "this session"; and the removed criterion 8 text is embedded below, so this section does not depend on any draft outside the repository.
 
@@ -1440,6 +1444,12 @@ The change logs below are carried over word for word from the drafts. Their "Sec
 | 1 | Step 5: the literal re-check from a fresh GitHub clone recorded; deviation (1) removed by it. | §15.3 step 5 |
 | 2 | Step 6 in progress: D8 decided (1.0.0, `v1.0.0`); version bump and its scope; I1 contract check against `PROJECT_DEPENDENCIES.md`. | §15.3 step 6; §15.9 D8; §15.13 status and item 15 |
 | 3 | **Unchanged:** all criteria, P1–P4, D1–D7, D9, D10, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
+
+**Revision 12.11 → 12.12** (made in §15, 2026-12-09)
+| # | Change | Section |
+|---|---|---|
+| 1 | Step 6 recorded as complete: release commit, security gate evidence, tag and GitHub release; acceptance met. D9 row updated for the tag push and GitHub release. | §15.3 step 6; §15.9 D9; §15.13 status and item 16 |
+| 2 | **Unchanged:** all criteria, P1–P4, D1–D8, D10, D9's step 7 actions, the eight steps and their order, gates, dependencies, approval and publication rules, and all earlier history. | All other sections |
 
 ## Appendix A. Requirement map (P1-R01…R58 → tracker v2)
 
