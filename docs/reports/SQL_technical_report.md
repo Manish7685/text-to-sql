@@ -4,7 +4,7 @@
 > (`results/sql2` … `results/sql5`) or from design doc §11–§14; nothing is estimated. All test numbers
 > are on Spider dev (1,034 questions), used as this project's held-out test split. One training seed
 > per method, so confidence intervals cover question and database sampling, not training variance.
-> The released model is on Hugging Face as `Manish1806/spider-text-to-sql` (private until release).
+> The released model is on Hugging Face as `Manish1806/spider-text-to-sql`.
 
 **Evidence labels** (roadmap §15.1), used where a statement's origin matters:
 **[Published]** a result reported by others in a cited source; **[Existing]** a tool or library that
