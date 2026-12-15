@@ -2,14 +2,19 @@
 
 [![CI](https://github.com/Manish7685/text-to-sql/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Manish7685/text-to-sql/actions/workflows/ci.yml)
 
-> **Status (2026-12-09): SQL-1 to SQL-5 complete; SQL-6 (release) in progress.** A 1.5B code model
+> **Status (2026-12-15): complete, released as v1.0.0.** A 1.5B code model
 > (Qwen2.5-Coder-1.5B-Instruct) fine-tuned on Spider with QLoRA SFT, then GRPO with an execution
 > reward; evaluated on one harness with paired statistics; quantized to GGUF and served on CPU by a
 > FastAPI backend with a read-only SQL executor, a React UI and Docker. **Local only: there is no
-> public demo.** The released model (SFT adapter + GGUF Q4_K_M) is on Hugging Face as
-> `Manish1806/spider-text-to-sql`, private until the release. Full write-up:
-> [`docs/reports/SQL_technical_report.md`](docs/reports/SQL_technical_report.md). Design and
-> decisions: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md).
+> hosted demo.** The released model (SFT adapter + GGUF Q4_K_M) is on Hugging Face as
+> [`Manish1806/spider-text-to-sql`](https://huggingface.co/Manish1806/spider-text-to-sql).
+>
+> **Headline:** SFT lifts execution accuracy from 63.5 to 74.1 on the 1,034-question Spider dev set
+> (+10.5 over the 0-shot base, significant). **GRPO adds only +0.5 (CI −0.2 to 1.2, not
+> significant), so no GRPO improvement is claimed.** Q4_K_M serving answers in a median 5.3 s on a
+> laptop CPU at 2.1 GiB, 1.9 EX below F16 (not significant). Details in [§11](#11-actual-results).
+> Full write-up: [`docs/reports/SQL_technical_report.md`](docs/reports/SQL_technical_report.md).
+> Design and decisions: [`docs/design/SQL-1_design.md`](docs/design/SQL-1_design.md).
 
 ## 1. Problem statement
 
