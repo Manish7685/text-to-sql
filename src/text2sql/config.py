@@ -149,6 +149,21 @@ class SFTConfig(StrictModel):
         return self.per_device_batch_size * self.grad_accum
 
 
+class OlistSFTConfig(SFTConfig):
+    """SQL-7 (COP-6 design): continue from the SQL-3 SFT model on synthetic Olist pairs.
+
+    As in SQL-4, the SFT adapter is merged into the base first and a fresh LoRA is trained on
+    top. The training file is pinned by hash; the checkpoint with the lowest validation loss
+    (logged at every ``save_steps``) is the one exported (rule fixed before training).
+    """
+
+    stage: Literal["sql7-olist"] = "sql7-olist"  # type: ignore[assignment]
+    sft_adapter: str = Field(description="SFT adapter directory, relative to the artifact root")
+    sft_adapter_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    train_sha256: str = Field(pattern=r"^[0-9a-f]{64}$", description="train.jsonl from COP")
+    val_sha256: str = Field(pattern=r"^[0-9a-f]{64}$", description="val.jsonl from COP")
+
+
 class RewardConfig(StrictModel):
     """Composite reward (design §5). The weights are the design's starting point, not tuned."""
 

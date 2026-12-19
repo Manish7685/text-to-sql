@@ -1,0 +1,31 @@
+# SQL-7: adapt the SQL-3 SFT model to the Olist warehouse (analytics-copilot COP-6 design).
+# Validated by text2sql.config.OlistSFTConfig. Same model and hyperparameters as SQL-3; only the
+# data and the starting point change. Its hash names MyDrive/text2sql/sql7/<hash>/.
+model_id: Qwen/Qwen2.5-Coder-1.5B-Instruct
+model_revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a   # same base as SQL-3 and SQL-4
+seed: 1234
+load_in_4bit: true
+lora:                         # a fresh LoRA on the merged SFT model (as SQL-4 did)
+  r: 16
+  alpha: 32
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+max_seq_length: 3072          # rows are 569-723 tokens (measured); `prepare` fails if any is longer
+epochs: 2                     # 2 x 82 = 164 optimizer steps (1,299 training pairs)
+learning_rate: 2.0e-4
+lr_scheduler: cosine
+warmup_ratio: 0.03
+weight_decay: 0.0
+max_grad_norm: 1.0
+optim: adamw_8bit
+per_device_batch_size: 2      # x grad_accum 8 = effective batch 16
+grad_accum: 8
+logging_steps: 5
+save_steps: 41                # checkpoint + validation loss every half epoch: 41, 82, 123, 164
+select_every_steps: 41
+report_to: [mlflow]
+sft_adapter: sql3/06bd7994c89a/checkpoints/checkpoint-816      # SQL-3 selected checkpoint
+sft_adapter_sha256: 2ce2b23930d24c6294f8ed3d24690b1aecf3b4f2b6004d8a0ebd94dfe3813ca9
+# analytics-copilot `copilot_eval synth` + `synth-split` (commit dc8ac58), var/templates/:
+train_sha256: 1e676d47ce8b77ec5f66a0f4c9e68e65ec6648afd66df83839f58f7a3be73b0a
+val_sha256: d6f5aa6a0056e9466ca89816a2d16a2898f1c8c986d247e85427aa6b1a2714b8

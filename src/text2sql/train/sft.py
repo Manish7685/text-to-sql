@@ -34,6 +34,7 @@ import math
 import os
 import sys
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -148,7 +149,7 @@ def _load_model(cfg: SFTConfig) -> tuple[Any, Any]:
 
 
 def _trainer_args(
-    cfg: SFTConfig, out: Path, total_steps: int, run_name: str
+    cfg: SFTConfig, out: Path, total_steps: int, run_name: str, *, evaluate: bool = False
 ) -> tuple[Any, list[str]]:
     from trl import SFTConfig as TrlSFTConfig
 
@@ -179,6 +180,12 @@ def _trainer_args(
         "completion_only_loss": True,  # loss on the assistant answer only
         "dataset_num_proc": 1,
     }
+    if evaluate:  # validation loss at every checkpoint (checkpoint selection)
+        wanted |= {
+            "eval_strategy": "steps",
+            "eval_steps": cfg.save_steps,
+            "per_device_eval_batch_size": cfg.per_device_batch_size,
+        }
     known = {f.name for f in dataclasses.fields(TrlSFTConfig)}
     ignored = sorted(k for k in wanted if k not in known)
     lost = runlog.missing_required(ignored, REQUIRED_ARGS)
@@ -225,7 +232,19 @@ def _memory() -> dict[str, Any]:
     }
 
 
-def cmd_train(cfg: SFTConfig, stage: StageDir, interrupt_at: int | None) -> None:
+def cmd_train(
+    cfg: SFTConfig,
+    stage: StageDir,
+    interrupt_at: int | None,
+    *,
+    load_model: Callable[[SFTConfig], tuple[Any, Any]] | None = None,
+    experiment: str = MLFLOW_EXPERIMENT,
+    run_prefix: str = "sft",
+    eval_rows: list[dict[str, Any]] | None = None,
+) -> None:
+    """Train (or resume). SQL-3 uses the defaults; later stages pass their own model loader
+    (e.g. a merged SFT model with a fresh LoRA) and a validation set, whose loss is logged at
+    every checkpoint."""
     out = stage.ensure()
     if stage.is_complete():
         print(f"skip (done): {out}", flush=True)
@@ -251,18 +270,31 @@ def cmd_train(cfg: SFTConfig, stage: StageDir, interrupt_at: int | None) -> None
 
     session = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + f"-{os.getpid()}"
     os.environ.setdefault("MLFLOW_TRACKING_URI", (stage.root / "mlruns").resolve().as_uri())
-    os.environ.setdefault("MLFLOW_EXPERIMENT_NAME", MLFLOW_EXPERIMENT)
+    os.environ.setdefault("MLFLOW_EXPERIMENT_NAME", experiment)
     # MLflow 3.17 refuses the file store (our approved tracker, D8) without this opt-in.
     os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
     seed_everything(cfg.seed)
-    model, tok = _load_model(cfg)  # imports unsloth first: patched TRL trainers
+    model, tok = (load_model or _load_model)(cfg)  # imports unsloth first: patched TRL
     from datasets import Dataset
     from transformers import TrainerCallback
     from trl import SFTTrainer
 
-    args, ignored = _trainer_args(cfg, out, total, f"sft-{stage.hash}-{session}")
-    ds = Dataset.from_list([{"prompt": r["prompt"], "completion": r["completion"]} for r in rows])
-    trainer = SFTTrainer(model=model, processing_class=tok, train_dataset=ds, args=args)
+    args, ignored = _trainer_args(
+        cfg, out, total, f"{run_prefix}-{stage.hash}-{session}", evaluate=eval_rows is not None
+    )
+
+    def dataset(items: list[dict[str, Any]]) -> Any:
+        return Dataset.from_list(
+            [{"prompt": r["prompt"], "completion": r["completion"]} for r in items]
+        )
+
+    trainer = SFTTrainer(
+        model=model,
+        processing_class=tok,
+        train_dataset=dataset(rows),
+        eval_dataset=dataset(eval_rows) if eval_rows is not None else None,
+        args=args,
+    )
     problems = precision_problems(
         trainer.model.named_parameters(),
         fp16=bool(trainer.args.fp16),
