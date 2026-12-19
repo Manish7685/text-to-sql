@@ -9,7 +9,7 @@ PowerShell; the outputs and timings below are from that run. **Windows only as w
 local serving group installs `llama-cpp-python` on Windows only (see the Docker note at the end).
 
 To reproduce the trained results themselves (training on Colab, evaluation, benchmark), see
-[`CLAUDE.md`](CLAUDE.md) and design §11–§14; this file covers inference.
+[`DEVELOPMENT.md`](DEVELOPMENT.md) and design §11–§14; this file covers inference.
 
 ## 0. Prerequisites
 
@@ -21,7 +21,7 @@ To reproduce the trained results themselves (training on Colab, evaluation, benc
 ## 1. Clone and install
 
 ```powershell
-git clone https://github.com/Manish7685/text-to-sql.git
+git clone https://github.com/Manish7685/Text-To-SQL.git
 cd text-to-sql
 python -m uv sync --locked --group sql5-cpu
 ```

@@ -1,7 +1,7 @@
-# CLAUDE.md (text-to-sql)
+# Development guide
 
-Project SQL of the portfolio (roadmap PDF P1). Design: `docs/design/SQL-1_design.md` (the only
-design doc). Status lives in the workspace `EXECUTION_TRACKER.md`, one level up (untracked).
+Every command used to build, train, evaluate and serve this project. Design and decisions:
+`docs/design/SQL-1_design.md`; running the released model: `REPRODUCE.md`.
 
 ## Commands (Windows: `uv` is not on PATH, use `python -m uv`)
 

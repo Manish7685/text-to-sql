@@ -1,6 +1,16 @@
-# Text-to-SQL with verifiable rewards
+# Text-To-SQL
 
-[![CI](https://github.com/Manish7685/text-to-sql/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Manish7685/text-to-sql/actions/workflows/ci.yml)
+**Small-model Text-to-SQL with verifiable rewards: QLoRA SFT, GRPO, GGUF serving on a laptop CPU.**
+
+[![CI](https://github.com/Manish7685/Text-To-SQL/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Manish7685/Text-To-SQL/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Manish7685/Text-To-SQL)](https://github.com/Manish7685/Text-To-SQL/releases)
+[![Model on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-spider--text--to--sql-yellow)](https://huggingface.co/Manish1806/spider-text-to-sql)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+> **Takeaway:** supervised fine-tuning did the heavy lifting (+10.5 execution accuracy on Spider);
+> RL with an execution reward added nothing measurable on top, and 4-bit GGUF made CPU serving
+> practical (5.3 s median, 2.1 GiB) at a cost of 1.9 points that is not significant.
 
 > **Status (2026-12-15): complete, released as v1.0.0.** A 1.5B code model
 > (Qwen2.5-Coder-1.5B-Instruct) fine-tuned on Spider with QLoRA SFT, then GRPO with an execution
@@ -100,14 +110,14 @@ configuration hash and skips itself when finished, so a completed run is never r
 ## 7. Installation
 
 ```bash
-git clone https://github.com/Manish7685/text-to-sql.git && cd text-to-sql
+git clone https://github.com/Manish7685/Text-To-SQL.git && cd Text-To-SQL
 python -m uv sync --locked                       # Python 3.12 environment
 python -m uv run pytest                          # 412 tests
 python -m uv sync --locked --group sql5-cpu      # adds llama-cpp-python for local serving
 ```
 
 Windows note: `uv` is called as `python -m uv`. Every command for every stage is listed in
-[`CLAUDE.md`](CLAUDE.md). **To run the released model from a clean clone**, follow
+[`DEVELOPMENT.md`](DEVELOPMENT.md). **To run the released model from a clean clone**, follow
 [`REPRODUCE.md`](REPRODUCE.md) (tested end to end on 2026-12-09).
 
 ## 8. Dataset instructions
@@ -145,7 +155,7 @@ a disconnect.
    (config `configs/sql5_bench.yaml`).
 
 The prepared stage of every run is identified by its configuration hash; the exact commands are in
-[`CLAUDE.md`](CLAUDE.md), and each milestone's protocol, fixed before its runs, is in design §11–§14.
+[`DEVELOPMENT.md`](DEVELOPMENT.md), and each milestone's protocol, fixed before its runs, is in design §11–§14.
 
 ## 10. Evaluation methodology
 
@@ -298,7 +308,7 @@ served by nginx). Both ports bind to `127.0.0.1` only.
   (the WSL VM is capped at 4 GB here, and a model needs 2.5 GiB of it).
 - The Spider data in `data/raw/spider_data` (§8; `tables.json` is required at startup).
 - The artifact root (GGUF files + `manifest.json`, the tokenizer, the benchmark runs), built with
-  `python -m text2sql.bench build` (see [`CLAUDE.md`](CLAUDE.md)).
+  `python -m text2sql.bench build` (see [`DEVELOPMENT.md`](DEVELOPMENT.md)).
 
 **Start, check, stop**
 ```bash

@@ -408,7 +408,7 @@ seeds, and a larger GRPO budget with more learning signal per prompt.
   experiment ID. Re-scoring stored predictions on the laptop reproduced EX, EM and every outcome for
   the SQL-3 and SQL-4 test runs; in SQL-2 one item's outcome category differed under a newer SQLite,
   with EX unchanged (design §11.8, §12.6, §13.6).
-- **Commands:** `CLAUDE.md` in the repository lists the command for each stage; design §11–§14
+- **Commands:** `DEVELOPMENT.md` in the repository lists the command for each stage; design §11–§14
   document each milestone's protocol, which was fixed before its runs.
 - **Released model:** `Manish1806/spider-text-to-sql` (SFT LoRA adapter and GGUF Q4_K_M,
   CC BY-SA 4.0; the base model stays Apache-2.0), with SHA-256 checksums for every file.
