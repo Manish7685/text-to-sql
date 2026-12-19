@@ -11,7 +11,7 @@ gen_config: configs/sql5_gguf.yaml
 default_model: sft_q4_k_m
 
 # Servable variants (each must be a baseline in gen_config). Only one is held in memory at a time.
-models: [base_q8_0, base_q4_k_m, base_f16, sft_q4_k_m, sft_q8_0, sft_f16]
+models: [base_q8_0, base_q4_k_m, base_f16, sft_q4_k_m, sft_q8_0, sft_f16, olist_q4_k_m]
 
 # Read-only executor limits for /v1/execute (the executor's own defaults).
 exec_timeout_s: 5.0
